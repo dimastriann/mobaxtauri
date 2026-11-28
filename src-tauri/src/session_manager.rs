@@ -1,5 +1,5 @@
 use crate::health::collect_health;
-use crate::session_types::emit_ssh_health;
+use crate::session_types::{emit_ssh_health, emit_ssh_session_state, SshSessionStatus};
 use crate::ssh::AppClientHandler;
 use russh::ChannelId;
 use std::{
@@ -44,6 +44,9 @@ pub struct SessionManager {
     health_interval_secs: Arc<AtomicU64>,
     health_configured_secs: Arc<AtomicU64>,
     health_visible: Arc<AtomicBool>,
+    /// Idle seconds after which a session is closed; zero disables the
+    /// idle close entirely.
+    idle_timeout_secs: Arc<AtomicU64>,
 }
 
 /// Interval actually used by monitors. A hidden health bar can only slow
@@ -64,6 +67,7 @@ impl Default for SessionManager {
             health_interval_secs: Arc::new(AtomicU64::new(HEALTH_INTERVAL_DEFAULT_SECS)),
             health_configured_secs: Arc::new(AtomicU64::new(HEALTH_INTERVAL_DEFAULT_SECS)),
             health_visible: Arc::new(AtomicBool::new(true)),
+            idle_timeout_secs: Arc::new(AtomicU64::new(0)),
         }
     }
 }
@@ -78,6 +82,11 @@ impl SessionManager {
     pub fn set_health_visibility(&self, visible: bool) {
         self.health_visible.store(visible, Ordering::Relaxed);
         self.refresh_interval();
+    }
+
+    /// Configure the idle-session close; zero disables it.
+    pub fn set_idle_timeout(&self, seconds: u64) {
+        self.idle_timeout_secs.store(seconds, Ordering::Relaxed);
     }
 
     fn refresh_interval(&self) {
@@ -106,11 +115,14 @@ impl SessionManager {
         // discarded there because the Handler already received the data.
         let (shell_read, shell_write) = channel.split();
         let drain_task = spawn_shell_queue_drain(shell_read);
+        let last_activity = Arc::new(AtomicU64::new(now_millis()));
         let health_task = spawn_health_monitor(
             app_handle,
             session_id.clone(),
             Arc::clone(&handle),
             Arc::clone(&self.health_interval_secs),
+            Arc::clone(&self.idle_timeout_secs),
+            Arc::clone(&last_activity),
         );
 
         let replaced = self.sessions.lock().await.insert(
@@ -122,7 +134,7 @@ impl SessionManager {
                 write_lock: Arc::new(Mutex::new(())),
                 health_task,
                 drain_task,
-                last_activity: Arc::new(AtomicU64::new(now_millis())),
+                last_activity,
             },
         );
 
@@ -231,6 +243,8 @@ fn spawn_health_monitor(
     session_id: String,
     handle: Arc<russh::client::Handle<AppClientHandler>>,
     interval_secs: Arc<AtomicU64>,
+    idle_timeout_secs: Arc<AtomicU64>,
+    last_activity: Arc<AtomicU64>,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         loop {
@@ -238,6 +252,31 @@ fn spawn_health_monitor(
                 interval_secs.load(Ordering::Relaxed).max(2),
             ))
             .await;
+
+            // Idle-session close: no keystrokes and no shell output for the
+            // configured timeout ends the session. The explicit disconnect
+            // also works when no frontend is listening to clean up.
+            let timeout = idle_timeout_secs.load(Ordering::Relaxed);
+            if timeout > 0 {
+                let idle_ms = now_millis().saturating_sub(last_activity.load(Ordering::Relaxed));
+                if idle_ms >= timeout.saturating_mul(1000) {
+                    log::info!("Closing idle session {session_id} after {timeout} s");
+                    let _ = handle
+                        .disconnect(russh::Disconnect::ByApplication, "", "en")
+                        .await;
+                    emit_ssh_session_state(
+                        &app_handle,
+                        session_id,
+                        SshSessionStatus::Disconnected,
+                        Some(format!(
+                            "Session closed after {timeout} seconds of inactivity"
+                        )),
+                        Some(crate::session_types::SshDisconnectReason::IdleTimeout),
+                    );
+                    return;
+                }
+            }
+
             match collect_health(Arc::clone(&handle)).await {
                 Ok(health) => emit_ssh_health(&app_handle, session_id.clone(), Some(health)),
                 Err(error) => log::debug!("Health check failed for {session_id}: {error}"),

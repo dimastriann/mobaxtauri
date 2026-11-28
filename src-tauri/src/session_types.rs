@@ -90,6 +90,9 @@ pub enum SshDisconnectReason {
     Requested,
     RemoteEof,
     RemoteClosed,
+    /// Closed by the idle-session monitor; the frontend must not attempt
+    /// auto-reconnect, it would immediately idle out again.
+    IdleTimeout,
 }
 
 pub fn emit_ssh_health<R: Runtime>(

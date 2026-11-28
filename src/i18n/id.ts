@@ -149,6 +149,7 @@ export const id: Record<TranslationKey, string> = {
   'terminal.passwordFor': 'Kata sandi untuk {user}@{host}: ',
   'terminal.disconnected': 'Sesi terputus.',
   'terminal.reconnectHint': 'Tekan r untuk menghubungkan ulang  ?  q untuk menutup tab',
+  'terminal.idleClosed': 'Sesi ditutup karena tidak ada aktivitas.',
   'terminal.connecting': 'Menghubungkan ke {user}@{host}:{port}...',
   'terminal.connected': 'Terhubung.',
   'terminal.connectionFailed': 'Koneksi gagal: {message}',

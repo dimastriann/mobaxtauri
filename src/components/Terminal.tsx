@@ -769,6 +769,13 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
           updateStatus('disconnected');
           useSessionStore.getState().recordConnection(sessionId, 'disconnected');
           if (event.payload.reason === 'requested') return;
+          if (event.payload.reason === 'idle_timeout') {
+            // Reconnecting would immediately idle out again, so the idle
+            // close never auto-reconnects; it just informs the user.
+            term.writeln(`\r\n\x1b[33m● ${t('terminal.idleClosed')}\x1b[0m`);
+            invoke('ssh_disconnect', { sessionId }).catch(() => {});
+            return;
+          }
           if (!autoReconnectRef.current(term)) showReconnectBanner(term);
           invoke('ssh_disconnect', { sessionId }).catch(() => {});
         }),

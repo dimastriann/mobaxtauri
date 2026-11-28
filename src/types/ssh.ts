@@ -35,7 +35,7 @@ export interface SshConnectRequest {
 
 export type SshSessionStatus = 'connecting' | 'connected' | 'disconnected' | 'failed';
 
-export type SshDisconnectReason = 'requested' | 'remote_eof' | 'remote_closed';
+export type SshDisconnectReason = 'requested' | 'remote_eof' | 'remote_closed' | 'idle_timeout';
 
 export interface SshSessionStateEvent {
   sessionId: string;

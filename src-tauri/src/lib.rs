@@ -545,6 +545,11 @@ async fn ssh_disconnect(
 }
 
 #[tauri::command]
+fn ssh_set_idle_timeout(state: State<'_, AppState>, seconds: u64) {
+    state.ssh_sessions.set_idle_timeout(seconds);
+}
+
+#[tauri::command]
 async fn ssh_resize(
     state: State<'_, AppState>,
     session_id: String,
@@ -1606,6 +1611,7 @@ pub fn run() {
             quit_app,
             set_health_interval,
             set_health_visibility,
+            ssh_set_idle_timeout,
             ssh_trust_host_key,
             known_hosts_list,
             known_hosts_export,

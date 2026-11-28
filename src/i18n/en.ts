@@ -151,6 +151,7 @@ export const en = {
   'terminal.passwordFor': 'Password for {user}@{host}: ',
   'terminal.disconnected': 'Session disconnected.',
   'terminal.reconnectHint': 'Press r to reconnect  ?  q to close tab',
+  'terminal.idleClosed': 'Session closed after inactivity.',
   'terminal.connecting': 'Connecting to {user}@{host}:{port}...',
   'terminal.connected': 'Connected.',
   'terminal.connectionFailed': 'Connection failed: {message}',
