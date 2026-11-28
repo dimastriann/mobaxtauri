@@ -12,7 +12,7 @@ use russh::keys::ssh_key::PrivateKey;
 use russh::keys::{HashAlg, PrivateKeyWithHashAlg};
 use russh_sftp::client::SftpSession;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tokio::sync::mpsc;
 
 const TERMINAL_OUTPUT_BATCH_BYTES: usize = 256 * 1024;
@@ -767,6 +767,10 @@ fn spawn_terminal_output<R: Runtime>(
 ) {
     tokio::spawn(async move {
         let event_name = format!("ssh-data-{session_id}");
+        // Shell output counts as activity for the idle-session close; the
+        // manager is absent under the mock test runtime, which just skips
+        // the bookkeeping.
+        let activity = app_handle.try_state::<crate::session_manager::SessionManager>();
         // A chunk boundary can split a multi-byte UTF-8 character; the
         // incomplete tail is carried into the next batch instead of being
         // decoded as U+FFFD replacement characters.
@@ -777,6 +781,10 @@ fn spawn_terminal_output<R: Runtime>(
             if batch.len() >= TERMINAL_OUTPUT_COALESCE_BYTES {
                 tokio::time::sleep(TERMINAL_OUTPUT_COALESCE_DELAY).await;
                 drain_receiver(&mut receiver, &mut batch);
+            }
+
+            if let Some(manager) = activity.as_ref() {
+                manager.note_activity(&session_id).await;
             }
 
             let complete_len = complete_utf8_len(&batch);

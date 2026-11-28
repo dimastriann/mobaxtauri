@@ -504,6 +504,8 @@ async fn ssh_send_data(
     session_id: String,
     data: String,
 ) -> Result<(), String> {
+    // Keystrokes count as activity for the idle-session close.
+    state.ssh_sessions.note_activity(&session_id).await;
     let (handle, channel_id, write_lock) = state.ssh_sessions.shell_target(&session_id).await?;
     let _write_guard = write_lock.lock().await;
     tokio::time::timeout(

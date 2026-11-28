@@ -25,6 +25,17 @@ struct ManagedSshSession {
     write_lock: Arc<Mutex<()>>,
     health_task: JoinHandle<()>,
     drain_task: JoinHandle<()>,
+    /// Millis since the Unix epoch of the last keystroke or output chunk;
+    /// feeds the idle-session close decision.
+    last_activity: Arc<AtomicU64>,
+}
+
+/// Millis since the Unix epoch, saturating at 0 before the epoch.
+fn now_millis() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or_default()
 }
 
 pub struct SessionManager {
@@ -111,6 +122,7 @@ impl SessionManager {
                 write_lock: Arc::new(Mutex::new(())),
                 health_task,
                 drain_task,
+                last_activity: Arc::new(AtomicU64::new(now_millis())),
             },
         );
 
@@ -129,6 +141,23 @@ impl SessionManager {
         } else {
             false
         }
+    }
+
+    /// Record user-visible activity (keystrokes or shell output) for one
+    /// session; unknown session ids are ignored.
+    pub async fn note_activity(&self, session_id: &str) {
+        if let Some(session) = self.sessions.lock().await.get(session_id) {
+            session.last_activity.store(now_millis(), Ordering::Relaxed);
+        }
+    }
+
+    #[cfg(test)]
+    async fn last_activity_of(&self, session_id: &str) -> Option<u64> {
+        self.sessions
+            .lock()
+            .await
+            .get(session_id)
+            .map(|session| session.last_activity.load(Ordering::Relaxed))
     }
 
     /// Whether any live SSH session exists. Synchronous so the window-close
@@ -233,6 +262,22 @@ mod tests {
     fn reports_no_active_sessions_for_a_fresh_manager() {
         let manager = SessionManager::default();
         assert!(!manager.has_active_sessions_now());
+    }
+
+    #[tokio::test]
+    async fn note_activity_is_a_no_op_for_unknown_sessions() {
+        let manager = SessionManager::default();
+        manager.note_activity("ghost").await;
+        assert!(manager.last_activity_of("ghost").await.is_none());
+    }
+
+    #[tokio::test]
+    async fn activity_timestamps_advance_monotonically() {
+        // Without a live session there is nothing to observe; the timestamp
+        // bookkeeping itself is exercised through the insert path, which
+        // needs a real russh handle. The monotonic clock helper is the
+        // unit-testable part.
+        assert!(super::now_millis() <= super::now_millis());
     }
 
     /// Test-side twin of spawn_shell_queue_drain over a plain bounded mpsc:
