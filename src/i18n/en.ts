@@ -39,6 +39,11 @@ export const en = {
   'ssh.health.5': '5 seconds',
   'ssh.health.15': '15 seconds',
   'ssh.health.60': '60 seconds',
+  'ssh.idleClose': 'Close idle sessions after',
+  'ssh.idleClose.off': 'Off',
+  'ssh.idleClose.minutes': '{minutes} minutes idle',
+  'ssh.idleCloseHelper':
+    'Disconnects SSH sessions with no keystrokes and no output for the chosen time. Idle sessions do not auto-reconnect.',
   'ssh.defaultPort': 'Default Port',
   'ssh.connectionTimeout': 'Connection Timeout',
   'ssh.seconds': 'seconds',

@@ -36,6 +36,11 @@ export const id: Record<TranslationKey, string> = {
   'ssh.health.5': '5 detik',
   'ssh.health.15': '15 detik',
   'ssh.health.60': '60 detik',
+  'ssh.idleClose': 'Tutup sesi idle setelah',
+  'ssh.idleClose.off': 'Nonaktif',
+  'ssh.idleClose.minutes': '{minutes} menit idle',
+  'ssh.idleCloseHelper':
+    'Memutus sesi SSH tanpa ketikan dan output selama waktu yang dipilih. Sesi idle tidak dihubungkan ulang otomatis.',
   'ssh.defaultPort': 'Port Default',
   'ssh.connectionTimeout': 'Batas Waktu Koneksi',
   'ssh.seconds': 'detik',

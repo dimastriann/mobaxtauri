@@ -306,6 +306,11 @@ function App() {
     if (Number.isFinite(seconds) && seconds > 0) {
       void invoke('set_health_interval', { seconds }).catch(() => {});
     }
+    // Re-apply the idle-session close timeout (stored in minutes).
+    const idleMinutes = Number(localStorage.getItem('ssh-idle-timeout') ?? '0');
+    if (Number.isFinite(idleMinutes) && idleMinutes > 0) {
+      void invoke('ssh_set_idle_timeout', { seconds: idleMinutes * 60 }).catch(() => {});
+    }
   }, []);
 
   // The backend blocks window close while SSH sessions are live and emits

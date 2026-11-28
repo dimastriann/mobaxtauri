@@ -609,6 +609,9 @@ const SshSettings: React.FC = () => {
   const [healthInterval, setHealthInterval] = useState(
     () => localStorage.getItem('health-interval') || '5',
   );
+  const [idleTimeout, setIdleTimeout] = useState(
+    () => localStorage.getItem('ssh-idle-timeout') || '0',
+  );
   const [reconnect, setReconnect] = useState<ReconnectSettings>(loadReconnectSettings);
   const [autoLockMinutes, setAutoLockMinutes] = useState(loadAutoLockMinutes);
   const isVaultUnlocked = useCredentialStore((state) => state.isUnlocked);
@@ -632,6 +635,12 @@ const SshSettings: React.FC = () => {
     setHealthInterval(val);
     localStorage.setItem('health-interval', val);
     void invoke('set_health_interval', { seconds: Number(val) });
+  };
+
+  const saveIdleTimeout = (val: string) => {
+    setIdleTimeout(val);
+    localStorage.setItem('ssh-idle-timeout', val);
+    void invoke('ssh_set_idle_timeout', { seconds: Number(val) * 60 });
   };
 
   const updateReconnect = (next: ReconnectSettings) => {
@@ -668,6 +677,24 @@ const SshSettings: React.FC = () => {
           <option value="15">{t('ssh.health.15')}</option>
           <option value="60">{t('ssh.health.60')}</option>
         </select>
+      </Box>
+      <Box>
+        <Text fontSize="13px" color="fg" mb={1}>
+          {t('ssh.idleClose')}
+        </Text>
+        <select
+          value={idleTimeout}
+          onChange={(e) => saveIdleTimeout(e.target.value)}
+          aria-label={t('ssh.idleClose')}
+        >
+          <option value="0">{t('ssh.idleClose.off')}</option>
+          <option value="15">{t('ssh.idleClose.minutes', { minutes: 15 })}</option>
+          <option value="30">{t('ssh.idleClose.minutes', { minutes: 30 })}</option>
+          <option value="60">{t('ssh.idleClose.minutes', { minutes: 60 })}</option>
+        </select>
+        <Text fontSize="11px" color="fg.muted" mt={1}>
+          {t('ssh.idleCloseHelper')}
+        </Text>
       </Box>
       <Box>
         <Text fontSize="13px" color="fg" mb={1}>
