@@ -159,6 +159,7 @@ export const en = {
   'terminal.idleClosed': 'Session closed after inactivity.',
   'terminal.resizeColumnsDivider': 'Drag to resize pane columns',
   'terminal.resizeRowsDivider': 'Drag to resize pane rows',
+  'terminal.attached': 'Attached to running session.',
   'terminal.connecting': 'Connecting to {user}@{host}:{port}...',
   'terminal.connected': 'Connected.',
   'terminal.connectionFailed': 'Connection failed: {message}',

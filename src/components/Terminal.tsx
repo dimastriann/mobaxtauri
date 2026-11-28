@@ -102,6 +102,9 @@ interface TerminalInstanceProps {
   isFocused: boolean;
   broadcastTargets?: string[];
   onActivate: () => void;
+  /** Skip the connect flow and attach to the already connected backend
+   * session (detached windows and docked-back tabs). */
+  attachOnly?: boolean;
 }
 
 const TerminalInstance: React.FC<TerminalInstanceProps> = ({
@@ -110,6 +113,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   isFocused,
   broadcastTargets = [],
   onActivate,
+  attachOnly = false,
 }) => {
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<XTerm | null>(null);
@@ -808,10 +812,27 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
 
     if (session?.type === 'ssh') {
       void setupListeners()
-        .then(() => {
+        .then(async () => {
           if (disposed) {
             mirror('listeners ready but disposed', session?.type);
             return;
+          }
+          if (attachOnly) {
+            // Detach/dock reattach: the backend session is (still) live, so
+            // only the listeners are needed. If it dropped in between, fall
+            // back to the normal connect flow.
+            const connected = await invoke<boolean>('ssh_is_connected', { sessionId }).catch(
+              () => false,
+            );
+            if (disposed) return;
+            if (connected) {
+              mirror('attached to live session');
+              updateStatus('connected');
+              isDisconnectedRef.current = false;
+              term.writeln(`\x1b[32m● ${t('terminal.attached')}\x1b[0m\r\n`);
+              return;
+            }
+            mirror('attach target lost, falling back to connect');
           }
           mirror('listeners ready, branching', canConnectDirectly(session) ? 'saved-c' : 'prompt');
           if (canConnectDirectly(session)) {

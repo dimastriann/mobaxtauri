@@ -549,6 +549,17 @@ fn ssh_set_idle_timeout(state: State<'_, AppState>, seconds: u64) {
     state.ssh_sessions.set_idle_timeout(seconds);
 }
 
+/// Whether the backend still holds a live connection for the session;
+/// attach-mode terminals use this to skip the connect flow.
+#[tauri::command]
+async fn ssh_is_connected(state: State<'_, AppState>, session_id: String) -> Result<bool, String> {
+    Ok(state
+        .ssh_sessions
+        .connection_handle(&session_id)
+        .await
+        .is_ok())
+}
+
 #[tauri::command]
 async fn ssh_resize(
     state: State<'_, AppState>,
@@ -1627,6 +1638,7 @@ pub fn run() {
             ssh_key_deploy,
             ssh_send_data,
             ssh_disconnect,
+            ssh_is_connected,
             ssh_diagnostics,
             ssh_resize,
             sftp_list_dir,
