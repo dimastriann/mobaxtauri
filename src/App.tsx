@@ -520,7 +520,7 @@ function App() {
         const paneIds = paneSessionIds.filter((id) => openTabs.includes(id));
         const paneIndices = paneIds.map((id) => openTabs.indexOf(id)).filter((index) => index >= 0);
         const activePaneIndex = Math.max(paneIds.indexOf(activeSessionId ?? ''), 0);
-        addWorkspace(name, paneIndices, activePaneIndex, effectivePaneLayout);
+        addWorkspace(name, paneIndices, activePaneIndex, effectivePaneLayout, paneSplitRatios);
       },
     });
   };
@@ -645,6 +645,7 @@ function App() {
                 .filter((id): id is string => Boolean(id));
               setPaneSessionIds(panes.length ? panes : [restored.tabIds[restored.activeIndex]]);
               setPaneLayout(restored.paneLayout);
+              setPaneSplitRatios(restored.paneSplitRatios);
             }}
             onAddSnippet={handleAddSnippet}
             onExecuteSnippet={(c) => {

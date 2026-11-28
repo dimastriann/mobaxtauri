@@ -6,7 +6,9 @@ import {
   normalizeActivePaneIndex,
   normalizePaneIndices,
   normalizePaneLayout,
+  normalizePaneSplitRatios,
   removeConfigFromPaneLayout,
+  type PaneSplitRatios,
   type WorkspacePaneLayout,
 } from '../utils/workspacePanes';
 import type { SshHealthSnapshot } from '../types/ssh';
@@ -120,6 +122,8 @@ export interface Workspace {
   /** Index into `paneIndices` that owns keyboard focus. */
   activePaneIndex: number;
   paneLayout: WorkspacePaneLayout;
+  /** Draggable divider positions shared per grid axis. */
+  paneSplitRatios: PaneSplitRatios;
 }
 
 export interface RestoredWorkspace {
@@ -128,6 +132,7 @@ export interface RestoredWorkspace {
   paneIndices: number[];
   activePaneIndex: number;
   paneLayout: WorkspacePaneLayout;
+  paneSplitRatios: PaneSplitRatios;
 }
 
 export interface ConnectionHistoryEntry {
@@ -194,6 +199,7 @@ interface SessionState {
     paneIndices?: number[],
     activePaneIndex?: number,
     paneLayout?: WorkspacePaneLayout,
+    paneSplitRatios?: PaneSplitRatios,
   ) => void;
   deleteWorkspace: (id: string) => void;
   restoreWorkspace: (id: string) => RestoredWorkspace | null;
@@ -245,6 +251,7 @@ const normalizeWorkspace = (workspace: StoredWorkspace): Workspace => {
     paneIndices,
     activePaneIndex: normalizeActivePaneIndex(workspace.activePaneIndex, paneIndices.length),
     paneLayout: normalizePaneLayout(workspace.paneLayout, paneIndices.length),
+    paneSplitRatios: normalizePaneSplitRatios(workspace.paneSplitRatios),
   };
 };
 
@@ -558,7 +565,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     get().scheduleSave();
   },
 
-  addWorkspace: (name, paneIndices, activePaneIndex, paneLayout) => {
+  addWorkspace: (name, paneIndices, activePaneIndex, paneLayout, paneSplitRatios) => {
     const { openTabs, activeSessionId, sessions } = get();
     const configIds = openTabs.map((tabId) => {
       const session = sessions.find((entry) => entry.id === tabId);
@@ -579,6 +586,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
           paneIndices: normalizedPanes,
           activePaneIndex: normalizeActivePaneIndex(activePaneIndex, normalizedPanes.length),
           paneLayout: normalizePaneLayout(paneLayout, normalizedPanes.length),
+          paneSplitRatios: normalizePaneSplitRatios(paneSplitRatios),
         },
       ],
     }));
@@ -639,6 +647,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (activePaneIndex < 0) activePaneIndex = workspace.activePaneIndex;
     activePaneIndex = normalizeActivePaneIndex(activePaneIndex, paneIndices.length);
     const paneLayout = normalizePaneLayout(workspace.paneLayout, paneIndices.length);
+    const paneSplitRatios = normalizePaneSplitRatios(workspace.paneSplitRatios);
 
     disconnectSshInstances(
       state.sessions,
@@ -654,7 +663,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       openTabs: tabs,
       activeSessionId: tabs[activeIndex],
     }));
-    return { tabIds: tabs, activeIndex, paneIndices, activePaneIndex, paneLayout };
+    return { tabIds: tabs, activeIndex, paneIndices, activePaneIndex, paneLayout, paneSplitRatios };
   },
 
   recordConnection: (sessionId, status, message) => {
@@ -795,7 +804,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         );
       await invoke('save_app_data', {
         document: {
-          schemaVersion: 3,
+          schemaVersion: 4,
           sessions: toSave,
           folders: state.folders,
           snippets: state.snippets,

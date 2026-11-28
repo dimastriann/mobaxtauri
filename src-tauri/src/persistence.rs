@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use tokio::sync::Mutex;
 
 const APP_DATA_FILE: &str = "mobaxtauri-data.json";
-const CURRENT_SCHEMA_VERSION: u32 = 3;
+const CURRENT_SCHEMA_VERSION: u32 = 4;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -84,7 +84,8 @@ fn validate(document: AppDataDocument) -> Result<AppDataDocument, String> {
 
 /// v2 stores workspace membership as `configIds` plus `activeIndex`,
 /// because multiple tabs may now share one saved profile. v3 adds the pane
-/// grid, expressed as indices into `configIds`.
+/// grid, expressed as indices into `configIds`. v4 adds the draggable
+/// pane-split ratios, defaulted to half-half.
 fn migrate(mut document: AppDataDocument) -> AppDataDocument {
     if document.schema_version == 1 {
         for workspace in &mut document.workspaces {
@@ -97,6 +98,12 @@ fn migrate(mut document: AppDataDocument) -> AppDataDocument {
             migrate_workspace_panes(workspace);
         }
         document.schema_version = 3;
+    }
+    if document.schema_version == 3 {
+        for workspace in &mut document.workspaces {
+            migrate_workspace_split_ratios(workspace);
+        }
+        document.schema_version = 4;
     }
     document
 }
@@ -146,6 +153,18 @@ fn migrate_workspace_panes(workspace: &mut Value) {
     }
     if !object.contains_key("paneLayout") {
         object.insert("paneLayout".to_string(), serde_json::json!("columns"));
+    }
+}
+
+fn migrate_workspace_split_ratios(workspace: &mut Value) {
+    let Some(object) = workspace.as_object_mut() else {
+        return;
+    };
+    if !object.contains_key("paneSplitRatios") {
+        object.insert(
+            "paneSplitRatios".to_string(),
+            serde_json::json!({ "columnRatio": 0.5, "rowRatio": 0.5 }),
+        );
     }
 }
 
@@ -309,7 +328,7 @@ mod tests {
 
     #[test]
     fn rejects_unknown_schema_versions() {
-        assert!(validate(document(4)).is_err());
+        assert!(validate(document(5)).is_err());
         assert!(validate(document(1)).is_err());
     }
 
@@ -335,7 +354,8 @@ mod tests {
                 "activeIndex": 1,
                 "paneIndices": [1],
                 "activePaneIndex": 0,
-                "paneLayout": "columns"
+                "paneLayout": "columns",
+                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
             })
         );
     }
@@ -362,8 +382,52 @@ mod tests {
                 "activeIndex": 1,
                 "paneIndices": [1],
                 "activePaneIndex": 0,
-                "paneLayout": "columns"
+                "paneLayout": "columns",
+                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
             })
+        );
+    }
+
+    #[test]
+    fn migrates_v3_workspaces_to_split_ratios() {
+        let mut doc = document(3);
+        doc.workspaces = vec![json!({
+            "id": "workspace-1",
+            "name": "Production",
+            "configIds": ["ssh-prod"],
+            "activeIndex": 0,
+            "paneIndices": [0],
+            "activePaneIndex": 0,
+            "paneLayout": "columns"
+        })];
+
+        let migrated = migrate(doc);
+        validate(migrated.clone()).expect("migrated document must validate");
+        assert_eq!(migrated.schema_version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(
+            migrated.workspaces[0]["paneSplitRatios"],
+            json!({ "columnRatio": 0.5, "rowRatio": 0.5 })
+        );
+    }
+
+    #[test]
+    fn migration_keeps_existing_split_ratios() {
+        let mut doc = document(3);
+        doc.workspaces = vec![json!({
+            "id": "workspace-1",
+            "name": "Production",
+            "configIds": ["ssh-prod"],
+            "activeIndex": 0,
+            "paneIndices": [0],
+            "activePaneIndex": 0,
+            "paneLayout": "columns",
+            "paneSplitRatios": { "columnRatio": 0.7, "rowRatio": 0.3 }
+        })];
+
+        let migrated = migrate(doc);
+        assert_eq!(
+            migrated.workspaces[0]["paneSplitRatios"],
+            json!({ "columnRatio": 0.7, "rowRatio": 0.3 })
         );
     }
 
