@@ -44,6 +44,7 @@ describe('TabBar accessibility', () => {
           onSetPaneLayout={onSetPaneLayout}
           onToggleBroadcast={vi.fn()}
           onActivateSession={vi.fn()}
+          onDetachSession={vi.fn()}
         />
       </Provider>,
     );
@@ -65,6 +66,7 @@ describe('TabBar accessibility', () => {
           onSetPaneLayout={vi.fn()}
           onToggleBroadcast={vi.fn()}
           onActivateSession={onActivateSession}
+          onDetachSession={vi.fn()}
         />
       </Provider>,
     );

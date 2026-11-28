@@ -5,6 +5,7 @@ import {
   LuChevronLeft,
   LuChevronRight,
   LuColumns2,
+  LuExternalLink,
   LuLayoutGrid,
   LuMegaphone,
   LuPlus,
@@ -25,6 +26,7 @@ interface TabBarProps {
   onSetPaneLayout: (layout: WorkspacePaneLayout | 'single') => void;
   onToggleBroadcast: () => void;
   onActivateSession: (sessionId: string) => void;
+  onDetachSession: (sessionId: string) => void;
 }
 
 const statusColor = (status: Session['status']) => {
@@ -48,6 +50,7 @@ const TabBar: React.FC<TabBarProps> = ({
   onSetPaneLayout,
   onToggleBroadcast,
   onActivateSession,
+  onDetachSession,
 }) => {
   const { t } = useTranslation();
   const { sessions, openTabs, activeSessionId, closeTab, reorderTabs } = useSessionStore();
@@ -304,6 +307,35 @@ const TabBar: React.FC<TabBarProps> = ({
                   flexShrink={0}
                   aria-label={t('tabs.bell')}
                 />
+              )}
+
+              {/* Pop out to its own window */}
+              {session.type === 'ssh' && session.status === 'connected' && (
+                <Box
+                  as="button"
+                  onClick={(e: React.MouseEvent) => {
+                    e.stopPropagation();
+                    onDetachSession(session.id);
+                  }}
+                  title={t('tabs.detach')}
+                  aria-label={t('tabs.detach')}
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  w="18px"
+                  h="18px"
+                  borderRadius="3px"
+                  flexShrink={0}
+                  opacity={0}
+                  transition="all 0.15s ease"
+                  color="fg.muted"
+                  css={{
+                    'div:hover > &': { opacity: 0.4 },
+                    '&:hover': { opacity: '1 !important', color: 'blue.fg' },
+                  }}
+                >
+                  <Icon as={LuExternalLink} boxSize="12px" />
+                </Box>
               )}
 
               {/* Close button */}

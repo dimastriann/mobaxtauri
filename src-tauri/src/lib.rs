@@ -560,6 +560,53 @@ async fn ssh_is_connected(state: State<'_, AppState>, session_id: String) -> Res
         .is_ok())
 }
 
+/// Open a standalone window that attaches to an already connected session.
+#[tauri::command]
+async fn ssh_detach_window(
+    app_handle: AppHandle,
+    session_id: String,
+    title: String,
+) -> Result<(), String> {
+    let label = detached_window_label(&session_id);
+    if let Some(existing) = app_handle.get_webview_window(&label) {
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+    let encoded: String = session_id
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.') {
+                ch.to_string()
+            } else {
+                format!("%{:02X}", ch as u32 & 0xFF)
+            }
+        })
+        .collect();
+    let url = format!("index.html?detached={encoded}");
+    tauri::WebviewWindowBuilder::new(&app_handle, &label, tauri::WebviewUrl::App(url.into()))
+        .title(title)
+        .inner_size(960.0, 640.0)
+        .min_inner_size(480.0, 320.0)
+        .build()
+        .map_err(|err| err.to_string())?;
+    Ok(())
+}
+
+/// Stable, window-label-safe identifier for a detached session.
+fn detached_window_label(session_id: &str) -> String {
+    let suffix: String = session_id
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_') {
+                ch
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    format!("detached-{suffix}")
+}
+
 #[tauri::command]
 async fn ssh_resize(
     state: State<'_, AppState>,
@@ -1639,6 +1686,7 @@ pub fn run() {
             ssh_send_data,
             ssh_disconnect,
             ssh_is_connected,
+            ssh_detach_window,
             ssh_diagnostics,
             ssh_resize,
             sftp_list_dir,
@@ -1692,11 +1740,24 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    use super::detached_window_label;
     use super::sftp_utils::join_sftp_path;
 
     #[test]
     fn test_join_sftp_path_integration() {
         // Just verify it's correctly linked
         assert_eq!(join_sftp_path("/etc", "docker"), "/etc/docker");
+    }
+
+    #[test]
+    fn detached_window_label_is_stable_and_window_safe() {
+        assert_eq!(
+            detached_window_label("cfg-1::instance-1700000000-abc"),
+            "detached-cfg-1--instance-1700000000-abc"
+        );
+        assert_eq!(detached_window_label("local"), "detached-local");
+        assert!(detached_window_label("a:b/c\\d")
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_'));
     }
 }

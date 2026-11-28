@@ -29,6 +29,7 @@ import { useTranslation } from '../store/useLocaleStore';
 import { resolveTerminalTheme, toXtermTheme } from '../utils/terminalAppearance';
 import { loadReconnectSettings, reconnectDelayMs } from '../utils/reconnectPolicy';
 import type { WorkspacePaneLayout } from '../utils/workspacePanes';
+import { consumeDetached, consumePendingAttach } from '../utils/detachedSessions';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_PANE_RATIO,
@@ -811,13 +812,14 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     };
 
     if (session?.type === 'ssh') {
+      const attachOnMount = attachOnly || consumePendingAttach(sessionId);
       void setupListeners()
         .then(async () => {
           if (disposed) {
             mirror('listeners ready but disposed', session?.type);
             return;
           }
-          if (attachOnly) {
+          if (attachOnMount) {
             // Detach/dock reattach: the backend session is (still) live, so
             // only the listeners are needed. If it dropped in between, fall
             // back to the normal connect flow.
@@ -1009,9 +1011,10 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       }
       cancelAutoReconnect();
 
-      // Disconnect SSH when tab is closed
+      // Disconnect SSH when tab is closed, unless the terminal moved into a
+      // detached window, which keeps the backend session alive.
       const sess = getSession();
-      if (sess?.type === 'ssh') {
+      if (sess?.type === 'ssh' && !consumeDetached(sessionId)) {
         invoke('ssh_auth_cancel', { sessionId }).catch(() => {});
         invoke('ssh_disconnect', { sessionId }).catch(() => {});
       }
@@ -1259,6 +1262,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     </Box>
   );
 };
+
+export { TerminalInstance };
 
 // ─────────────────────────────────────────────────────────────
 // Multi-terminal container — renders ALL open tabs, hiding

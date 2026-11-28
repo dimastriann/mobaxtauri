@@ -1,23 +1,17 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import DetachedTerminalView from './components/DetachedTerminalView';
 import { Provider } from './components/ui/provider';
 import './index.css';
 
-// Disable default browser context menu for a more native feel, except in terminal
-// document.addEventListener('contextmenu', (e) => {
-//   // Allow native context menu inside xterm
-//   if (e.target instanceof Element && e.target.closest('.xterm')) {
-//     return;
-//   }
-//   // Block everywhere else (Sidebar, Titlebar, etc.)
-//   e.preventDefault();
-// });
+// Pop-out windows load the same bundle with ?detached=<sessionId>.
+const detachedSessionId = new URLSearchParams(window.location.search).get('detached');
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <Provider defaultTheme="dark">
-      <App />
+      {detachedSessionId ? <DetachedTerminalView sessionId={detachedSessionId} /> : <App />}
     </Provider>
   </React.StrictMode>,
 );

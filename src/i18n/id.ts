@@ -146,6 +146,7 @@ export const id: Record<TranslationKey, string> = {
   'tabs.splitRows': 'Bagi panel atas dan bawah',
   'tabs.splitGrid': 'Grid empat panel',
   'tabs.newSession': 'Sesi Baru',
+  'tabs.detach': 'Buka di jendela sendiri',
   'terminal.autoReconnectIn': 'Koneksi terputus. Menghubungkan ulang dalam {seconds} detik?',
   'terminal.autoReconnectCancelHint':
     'Tekan tombol apa saja untuk membatalkan koneksi ulang otomatis.',
@@ -158,6 +159,8 @@ export const id: Record<TranslationKey, string> = {
   'terminal.resizeColumnsDivider': 'Geser untuk mengatur lebar panel',
   'terminal.resizeRowsDivider': 'Geser untuk mengatur tinggi panel',
   'terminal.attached': 'Terhubung ke sesi yang sedang berjalan.',
+  'terminal.dockBack': 'Kembali ke jendela utama',
+  'terminal.detachedLoading': 'Memuat sesi terpisah...',
   'terminal.connecting': 'Menghubungkan ke {user}@{host}:{port}...',
   'terminal.connected': 'Terhubung.',
   'terminal.connectionFailed': 'Koneksi gagal: {message}',

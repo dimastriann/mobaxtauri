@@ -153,6 +153,8 @@ interface SessionState {
 
   // Session CRUD
   addSession: (session: Session) => void;
+  /** Insert or replace a session object without touching tabs or disk. */
+  upsertSession: (session: Session) => void;
   updateSession: (id: string, updates: Partial<Session>) => void;
   deleteSession: (id: string) => void;
   updateSessionStatus: (id: string, status: SessionStatus, error?: string) => void;
@@ -169,6 +171,8 @@ interface SessionState {
   /** Open another independent connection from the same saved config. */
   openNewInstance: (configId: string) => void;
   closeTab: (id: string) => void;
+  /** Remove a tab whose session keeps running in a detached window. */
+  detachTab: (id: string) => void;
   reorderTabs: (ids: string[]) => void;
   shutdownAll: () => Promise<void>;
 
@@ -272,6 +276,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       activeSessionId: session.id,
     }));
     get().scheduleSave();
+  },
+
+  upsertSession: (session) => {
+    set((state) => ({
+      sessions: state.sessions.some((entry) => entry.id === session.id)
+        ? state.sessions.map((entry) =>
+            entry.id === session.id ? { ...entry, ...session } : entry,
+          )
+        : [...state.sessions, session],
+    }));
   },
 
   updateSession: (id, updates) => {
@@ -521,6 +535,25 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     } else {
       set({ openTabs: newTabs, activeSessionId: newActive });
     }
+  },
+
+  detachTab: (id) => {
+    const state = get();
+    const idx = state.openTabs.indexOf(id);
+    const newTabs = state.openTabs.filter((tab) => tab !== id);
+    let newActive = state.activeSessionId;
+    if (state.activeSessionId === id) {
+      newActive = newTabs.length > 0 ? newTabs[Math.min(idx, newTabs.length - 1)] : null;
+    }
+    // The session row stays so the detached window can dock back; only the
+    // tab goes away and the connection must not be torn down.
+    set({
+      sessions: state.sessions.map((session) =>
+        session.id === id ? { ...session, hasBell: false } : session,
+      ),
+      openTabs: newTabs,
+      activeSessionId: newActive,
+    });
   },
 
   reorderTabs: (ids) => set({ openTabs: ids }),

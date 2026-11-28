@@ -50,6 +50,7 @@ import { useTranslation } from './store/useLocaleStore';
 import { invoke } from '@tauri-apps/api/core';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { emit, listen } from '@tauri-apps/api/event';
+import { consumeDetached, markDetached, markPendingAttach } from './utils/detachedSessions';
 import {
   getSshConnectionTimeoutSeconds,
   SSH_HEALTH_EVENT,
@@ -152,6 +153,41 @@ function App() {
       return visible;
     });
     current.setActiveSession(sessionId);
+  }, []);
+
+  // Move a connected SSH tab into its own window; the backend session stays
+  // alive because the unmounting terminal consumes the detach mark instead of
+  // disconnecting.
+  const handleDetachSession = useCallback(async (sessionId: string) => {
+    const session = useSessionStore.getState().sessions.find((entry) => entry.id === sessionId);
+    if (!session || session.type !== 'ssh') return;
+    markDetached(sessionId);
+    try {
+      await invoke('ssh_detach_window', { sessionId, title: session.name });
+    } catch (error) {
+      consumeDetached(sessionId);
+      console.error('Failed to detach session', error);
+      return;
+    }
+    useSessionStore.getState().detachTab(sessionId);
+  }, []);
+
+  // A detached window can hand its session back; reopen the tab and let the
+  // mounting terminal attach to the live backend session.
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    listen<string>('detached-dock', (event) => {
+      const sessionId = event.payload;
+      const state = useSessionStore.getState();
+      if (!state.sessions.some((entry) => entry.id === sessionId)) return;
+      markPendingAttach(sessionId);
+      state.openTab(sessionId);
+    }).then((dispose) => {
+      unlisten = dispose;
+    });
+    return () => {
+      unlisten?.();
+    };
   }, []);
 
   const handleQuickConnect = async (
@@ -664,6 +700,7 @@ function App() {
               onSetPaneLayout={setPaneLayoutChoice}
               onToggleBroadcast={() => setBroadcastInput((enabled) => !enabled)}
               onActivateSession={activateTerminalSession}
+              onDetachSession={handleDetachSession}
             />
             <TerminalContainer
               isViewVisible={mainView === 'terminals'}
