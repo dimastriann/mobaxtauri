@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Box, Button, Flex, HStack, Icon, Input, Spinner, Text } from '@chakra-ui/react';
-import { LuArrowUp, LuFile, LuFolder, LuLink, LuRefreshCw } from 'react-icons/lu';
+import { LuArrowUp, LuArrowDown, LuFile, LuFolder, LuLink, LuRefreshCw } from 'react-icons/lu';
 import { formatFileSize } from '../utils/formatFileSize';
+import type { FileSort, FileSortField } from '../utils/filePaneSort';
+import { toggleFileSort } from '../utils/filePaneSort';
 
 export interface PaneEntry {
   key: string;
@@ -13,6 +15,14 @@ export interface PaneEntry {
   size: number;
   modified: number | null;
   permissions?: string;
+}
+
+interface FilePaneSortProps {
+  sort: FileSort;
+  onSortChange: (sort: FileSort) => void;
+  labels: Record<FileSortField, string>;
+  /** Accessible labels, one per sort field ("Sort by name ascending"). */
+  ariaLabels: Record<FileSortField, string>;
 }
 
 interface FilePaneProps {
@@ -35,6 +45,7 @@ interface FilePaneProps {
   onDropEntries?: (entries: PaneEntry[]) => void;
   toolbar?: React.ReactNode;
   actions?: (selected: PaneEntry[]) => React.ReactNode;
+  sortProps?: FilePaneSortProps;
 }
 
 const formatModified = (seconds: number | null): string =>
@@ -47,6 +58,70 @@ const formatModified = (seconds: number | null): string =>
         minute: '2-digit',
       })
     : '?';
+
+const PaneSortHeader: React.FC<FilePaneSortProps> = ({
+  sort,
+  onSortChange,
+  labels,
+  ariaLabels,
+}) => {
+  const columns: { field: FileSortField; label: string; minW: string; align: 'left' | 'right' }[] =
+    [
+      { field: 'name', label: labels.name, minW: '0', align: 'left' },
+      { field: 'size', label: labels.size, minW: '64px', align: 'right' },
+      { field: 'modified', label: labels.modified, minW: '120px', align: 'right' },
+    ];
+  return (
+    <Flex
+      position="sticky"
+      top={0}
+      zIndex={1}
+      px={3}
+      py={1}
+      gap={2}
+      bg="bg.muted"
+      borderBottom="1px solid"
+      borderColor="border.subtle"
+      data-testid="pane-sort-header"
+    >
+      {columns.map((column) => {
+        const active = sort.field === column.field;
+        return (
+          <button
+            key={column.field}
+            type="button"
+            style={{
+              flex: column.field === 'name' ? 1 : undefined,
+              minWidth: column.minW === '0' ? undefined : column.minW,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: column.align === 'right' ? 'flex-end' : 'flex-start',
+              gap: 4,
+              fontSize: '10px',
+              fontWeight: 'bold',
+              color: active ? 'var(--chakra-colors-blue-fg)' : 'var(--chakra-colors-fg-muted)',
+              cursor: 'pointer',
+              textTransform: 'uppercase',
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+            }}
+            aria-label={ariaLabels[column.field]}
+            onClick={() => onSortChange(toggleFileSort(sort, column.field))}
+          >
+            {column.label}
+            {active &&
+              (sort.descending ? (
+                <Icon as={LuArrowDown} boxSize="10px" />
+              ) : (
+                <Icon as={LuArrowUp} boxSize="10px" />
+              ))}
+          </button>
+        );
+      })}
+    </Flex>
+  );
+};
 
 const FilePane: React.FC<FilePaneProps> = ({
   title,
@@ -68,6 +143,7 @@ const FilePane: React.FC<FilePaneProps> = ({
   onDropEntries,
   toolbar,
   actions,
+  sortProps,
 }) => {
   const [pathDraft, setPathDraft] = useState(path ?? '');
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => new Set());
@@ -229,6 +305,7 @@ const FilePane: React.FC<FilePaneProps> = ({
               }
             }}
           >
+            {sortProps && <PaneSortHeader {...sortProps} />}
             {entries.map((entry, index) => {
               const selected = selectedPaths.has(entry.path);
               return (

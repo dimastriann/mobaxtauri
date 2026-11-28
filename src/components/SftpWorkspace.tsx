@@ -8,6 +8,7 @@ import { useLocalFilesStore } from '../store/useLocalFilesStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { useTranslation } from '../store/useLocaleStore';
 import { joinLocalPath } from '../utils/localPath';
+import { DEFAULT_FILE_SORT, sortPaneEntries, type FileSort } from '../utils/filePaneSort';
 import PromptModal from './PromptModal';
 import SyncPreviewModal from './SyncPreviewModal';
 import { toaster } from './ui/toaster';
@@ -50,6 +51,19 @@ const SftpWorkspace: React.FC = () => {
     { kind: 'new-folder' } | { kind: 'rename'; entry: PaneEntry } | null
   >(null);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [localSort, setLocalSort] = useState<FileSort>(DEFAULT_FILE_SORT);
+  const [remoteSort, setRemoteSort] = useState<FileSort>(DEFAULT_FILE_SORT);
+
+  const sortLabels = {
+    name: t('files.sort.name'),
+    size: t('files.sort.size'),
+    modified: t('files.sort.modified'),
+  };
+  const sortAriaLabels = {
+    name: t('files.sort.byName'),
+    size: t('files.sort.bySize'),
+    modified: t('files.sort.byModified'),
+  };
 
   const sshSessions = openTabs
     .map((id) => sessions.find((session) => session.id === id))
@@ -262,7 +276,13 @@ const SftpWorkspace: React.FC = () => {
             title={t('files.local')}
             path={localPath}
             parent={localParent}
-            entries={localPaneEntries}
+            entries={sortPaneEntries(localPaneEntries, localSort)}
+            sortProps={{
+              sort: localSort,
+              onSortChange: setLocalSort,
+              labels: sortLabels,
+              ariaLabels: sortAriaLabels,
+            }}
             isLoading={localLoading}
             error={localError}
             emptyLabel={t('files.empty')}
@@ -324,7 +344,13 @@ const SftpWorkspace: React.FC = () => {
             title={t('files.remote')}
             path={remotePath}
             parent={remotePath === '/' ? null : remotePath.replace(/\/[^/]+\/?$/, '') || '/'}
-            entries={remotePaneEntries}
+            entries={sortPaneEntries(remotePaneEntries, remoteSort)}
+            sortProps={{
+              sort: remoteSort,
+              onSortChange: setRemoteSort,
+              labels: sortLabels,
+              ariaLabels: sortAriaLabels,
+            }}
             isLoading={remoteLoading}
             error={remoteError}
             emptyLabel={t('files.empty')}
