@@ -65,6 +65,23 @@ export function normalizePaneLayout(candidate: unknown, paneCount: number): Work
   return 'columns';
 }
 
+/** Tab-strip display order that mirrors the pane positions: the tab shown
+ * in pane N sits at strip position N, and tabs without a pane trail after
+ * in their existing order. Stale pane ids are dropped. */
+export function paneOrderedTabs(
+  openTabs: readonly string[],
+  paneSessionIds: readonly string[],
+): string[] {
+  const open = new Set(openTabs);
+  const visible: string[] = [];
+  for (const id of paneSessionIds) {
+    if (open.has(id) && !visible.includes(id)) visible.push(id);
+  }
+  const visibleSet = new Set(visible);
+  const hidden = openTabs.filter((id) => !visibleSet.has(id));
+  return [...visible, ...hidden];
+}
+
 /** Fraction of one grid axis given to the first track; both axes clamp to
  * keep every pane usable while dragging the divider. */
 export interface PaneSplitRatios {

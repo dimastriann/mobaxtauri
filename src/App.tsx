@@ -41,6 +41,7 @@ import {
   MAX_WORKSPACE_PANES,
   normalizePaneLayout,
   normalizeRuntimePanes,
+  paneOrderedTabs,
   type WorkspacePaneLayout,
 } from './utils/workspacePanes';
 import { useTranslation } from './store/useLocaleStore';
@@ -436,6 +437,21 @@ function App() {
   if (broadcastInput && paneSessionIds.length < 2) {
     setBroadcastInput(false);
   }
+
+  // While a split layout is active the tab strip mirrors the pane positions:
+  // pane N's tab sits at strip position N and paneless tabs trail after.
+  // Single-pane keeps the plain open order (clicking tabs would jump them).
+  const orderedTabIds =
+    paneSessionIds.length > 1 ? paneOrderedTabs(openTabs, paneSessionIds) : openTabs;
+  const orderedTabKey = orderedTabIds.join('\u0000');
+  useEffect(() => {
+    const current = useSessionStore.getState().openTabs;
+    if (current.join('\u0000') !== orderedTabKey) {
+      useSessionStore.getState().reorderTabs(orderedTabIds);
+    }
+    // orderedTabKey fully identifies the target order.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderedTabKey]);
 
   useEffect(() => {
     const unlisten = listen<SshHealthEvent>(SSH_HEALTH_EVENT, ({ payload }) => {

@@ -8,6 +8,7 @@ import {
   normalizePaneSplitRatios,
   normalizeRuntimePanes,
   paneGridTemplate,
+  paneOrderedTabs,
   removeConfigFromPaneLayout,
 } from './workspacePanes';
 
@@ -117,5 +118,15 @@ describe('workspacePanes', () => {
     expect(paneGridTemplate(0.7)).toBe('minmax(0, 0.7fr) minmax(0, 0.3fr)');
     expect(paneGridTemplate(0.3)).toBe('minmax(0, 0.3fr) minmax(0, 0.7fr)');
     expect(paneGridTemplate(9)).toBe('minmax(0, 0.85fr) minmax(0, 0.15fr)');
+  });
+
+  it('orders the tab strip to mirror the pane positions', () => {
+    expect(paneOrderedTabs(['a', 'b', 'c'], ['c', 'a'])).toEqual(['c', 'a', 'b']);
+    // Hidden tabs keep their existing order after the visible ones.
+    expect(paneOrderedTabs(['a', 'b', 'c', 'd'], ['b'])).toEqual(['b', 'a', 'c', 'd']);
+    // Stale pane ids are dropped without disturbing the strip.
+    expect(paneOrderedTabs(['a', 'b'], ['gone', 'b', 'a'])).toEqual(['b', 'a']);
+    // Duplicate pane ids collapse to one strip entry.
+    expect(paneOrderedTabs(['a', 'b'], ['a', 'a', 'b'])).toEqual(['a', 'b']);
   });
 });
