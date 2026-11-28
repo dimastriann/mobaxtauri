@@ -82,6 +82,14 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Global transfer bandwidth limit with a KB/s setting applied on startup
 - [x] Opt-in plain-text session logs with ANSI stripping, retention, and open-folder/clear management
 
+## v0.15.0: workspace controls and idle handling
+
+- [x] Draggable, persisted split ratios for 2/4-pane terminal layouts
+- [x] Drag tabs between panes and keep the tab strip aligned with the pane slots
+- [x] Pop-out terminal windows with dock-back, keeping the SSH session alive across windows
+- [x] SFTP column sorting by name, size, and modified time, remembered per pane
+- [x] Optional idle SSH session close (off by default) that never auto-reconnects
+
 ## Later: broader workflows
 
 - [x] SSH agent support
