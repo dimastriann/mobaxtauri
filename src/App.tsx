@@ -38,10 +38,12 @@ import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from './components
 import { findOpenInstanceId, Session, useSessionStore } from './store/useSessionStore';
 import { useTerminalAppearanceStore } from './store/useTerminalAppearanceStore';
 import {
+  DEFAULT_PANE_SPLIT_RATIOS,
   MAX_WORKSPACE_PANES,
   normalizePaneLayout,
   normalizeRuntimePanes,
   paneOrderedTabs,
+  type PaneSplitRatios,
   type WorkspacePaneLayout,
 } from './utils/workspacePanes';
 import { useTranslation } from './store/useLocaleStore';
@@ -111,6 +113,8 @@ function App() {
   const [shortcuts, setShortcuts] = useState<KeyboardShortcuts>(loadKeyboardShortcuts);
   const [paneSessionIds, setPaneSessionIds] = useState<string[]>([]);
   const [paneLayout, setPaneLayout] = useState<WorkspacePaneLayout>('columns');
+  const [paneSplitRatios, setPaneSplitRatios] =
+    useState<PaneSplitRatios>(DEFAULT_PANE_SPLIT_RATIOS);
   const [broadcastInput, setBroadcastInput] = useState(false);
   const [paneSyncSource, setPaneSyncSource] = useState({ openTabs, activeSessionId });
 
@@ -666,6 +670,14 @@ function App() {
               paneLayout={effectivePaneLayout}
               broadcastInput={broadcastInput && paneSessionIds.length > 1}
               onActivateSession={activateTerminalSession}
+              splitRatios={paneSplitRatios}
+              onSplitRatioChange={(axis, ratio) =>
+                setPaneSplitRatios((current) =>
+                  axis === 'column'
+                    ? { ...current, columnRatio: ratio }
+                    : { ...current, rowRatio: ratio },
+                )
+              }
             />
             <HealthBar />
           </Flex>

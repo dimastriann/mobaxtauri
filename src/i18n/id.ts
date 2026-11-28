@@ -155,6 +155,8 @@ export const id: Record<TranslationKey, string> = {
   'terminal.disconnected': 'Sesi terputus.',
   'terminal.reconnectHint': 'Tekan r untuk menghubungkan ulang  ?  q untuk menutup tab',
   'terminal.idleClosed': 'Sesi ditutup karena tidak ada aktivitas.',
+  'terminal.resizeColumnsDivider': 'Geser untuk mengatur lebar panel',
+  'terminal.resizeRowsDivider': 'Geser untuk mengatur tinggi panel',
   'terminal.connecting': 'Menghubungkan ke {user}@{host}:{port}...',
   'terminal.connected': 'Terhubung.',
   'terminal.connectionFailed': 'Koneksi gagal: {message}',

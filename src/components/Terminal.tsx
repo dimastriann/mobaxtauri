@@ -29,6 +29,13 @@ import { useTranslation } from '../store/useLocaleStore';
 import { resolveTerminalTheme, toXtermTheme } from '../utils/terminalAppearance';
 import { loadReconnectSettings, reconnectDelayMs } from '../utils/reconnectPolicy';
 import type { WorkspacePaneLayout } from '../utils/workspacePanes';
+import {
+  DEFAULT_PANE_SPLIT_RATIOS,
+  MAX_PANE_RATIO,
+  MIN_PANE_RATIO,
+  paneGridTemplate,
+  type PaneSplitRatios,
+} from '../utils/workspacePanes';
 import { toaster } from './ui/toaster';
 import { LuSearch, LuChevronUp, LuChevronDown, LuX, LuCircle, LuSquare } from 'react-icons/lu';
 import '@xterm/xterm/css/xterm.css';
@@ -1241,6 +1248,8 @@ interface TerminalContainerProps {
   paneLayout: WorkspacePaneLayout;
   broadcastInput?: boolean;
   onActivateSession: (sessionId: string) => void;
+  splitRatios?: PaneSplitRatios;
+  onSplitRatioChange?: (axis: 'column' | 'row', ratio: number) => void;
 }
 
 interface PanePlacement {
@@ -1268,22 +1277,58 @@ const TerminalContainer: React.FC<TerminalContainerProps> = ({
   paneLayout,
   broadcastInput = false,
   onActivateSession,
+  splitRatios = DEFAULT_PANE_SPLIT_RATIOS,
+  onSplitRatioChange,
 }) => {
   const { t } = useTranslation();
   const openTabs = useSessionStore((state) => state.openTabs);
   const activeSessionId = useSessionStore((state) => state.activeSessionId);
+  const gridRef = useRef<HTMLDivElement | null>(null);
   const visibleIds = paneSessionIds
     .filter((id, index, ids) => openTabs.includes(id) && ids.indexOf(id) === index)
     .slice(0, 4);
   if (visibleIds.length === 0 && activeSessionId && openTabs.includes(activeSessionId)) {
     visibleIds.push(activeSessionId);
   }
-  const gridTemplateColumns = paneLayout !== 'rows' && visibleIds.length > 1 ? '1fr 1fr' : '1fr';
-  const gridTemplateRows =
-    paneLayout === 'rows' ? '1fr 1fr' : paneLayout === 'grid' ? '1fr 1fr' : '1fr';
+  const hasColumns = paneLayout !== 'rows' && visibleIds.length > 1;
+  const hasRows = (paneLayout === 'rows' || paneLayout === 'grid') && visibleIds.length > 1;
+  const gridTemplateColumns = hasColumns ? paneGridTemplate(splitRatios.columnRatio) : '1fr';
+  const gridTemplateRows = hasRows ? paneGridTemplate(splitRatios.rowRatio) : '1fr';
+
+  // Dragging a divider reports the pointer position as a share of the grid
+  // track; the clamped ratio flows into the grid templates and the xterm
+  // ResizeObserver refits both terminals live.
+  const beginDividerDrag = (axis: 'column' | 'row') => (event: React.PointerEvent) => {
+    if (!onSplitRatioChange || event.button !== 0) return;
+    event.preventDefault();
+    const bounds = gridRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const move = (clientPosition: number) => {
+      const share =
+        axis === 'column'
+          ? (clientPosition - bounds.left) / bounds.width
+          : (clientPosition - bounds.top) / bounds.height;
+      onSplitRatioChange(axis, Math.min(MAX_PANE_RATIO, Math.max(MIN_PANE_RATIO, share)));
+    };
+    move(axis === 'column' ? event.clientX : event.clientY);
+    const target = event.currentTarget as HTMLElement;
+    target.setPointerCapture(event.pointerId);
+    const onMove = (moveEvent: PointerEvent) => {
+      move(axis === 'column' ? moveEvent.clientX : moveEvent.clientY);
+    };
+    const onEnd = () => {
+      target.removeEventListener('pointermove', onMove);
+      target.removeEventListener('pointerup', onEnd);
+      target.removeEventListener('pointercancel', onEnd);
+    };
+    target.addEventListener('pointermove', onMove);
+    target.addEventListener('pointerup', onEnd);
+    target.addEventListener('pointercancel', onEnd);
+  };
 
   return (
     <Box
+      ref={gridRef}
       flex={1}
       display="grid"
       position="relative"
@@ -1295,6 +1340,38 @@ const TerminalContainer: React.FC<TerminalContainerProps> = ({
       gridTemplateColumns={gridTemplateColumns}
       gridTemplateRows={gridTemplateRows}
     >
+      {hasColumns && (
+        <Box
+          position="absolute"
+          top={0}
+          bottom={0}
+          left={`calc(${splitRatios.columnRatio * 100}% - 2px)`}
+          w="4px"
+          cursor="col-resize"
+          zIndex={2}
+          _hover={{ bg: 'blue.muted' }}
+          aria-label={t('terminal.resizeColumnsDivider')}
+          role="separator"
+          aria-orientation="vertical"
+          onPointerDown={beginDividerDrag('column')}
+        />
+      )}
+      {hasRows && (
+        <Box
+          position="absolute"
+          left={0}
+          right={0}
+          top={`calc(${splitRatios.rowRatio * 100}% - 2px)`}
+          h="4px"
+          cursor="row-resize"
+          zIndex={2}
+          _hover={{ bg: 'blue.muted' }}
+          aria-label={t('terminal.resizeRowsDivider')}
+          role="separator"
+          aria-orientation="horizontal"
+          onPointerDown={beginDividerDrag('row')}
+        />
+      )}
       {openTabs.map((tabId) => {
         const paneIndex = visibleIds.indexOf(tabId);
         const isPaneVisible = paneIndex >= 0 && isViewVisible;
