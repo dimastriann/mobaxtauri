@@ -53,3 +53,41 @@ export function sortPaneEntries(entries: PaneEntry[], sort: FileSort): PaneEntry
     }
   });
 }
+
+export type FilePaneKind = 'local' | 'remote';
+
+const storageKey = (kind: FilePaneKind): string => `files-sort-${kind}`;
+
+/** Read the remembered sort for one pane; missing or corrupt values fall
+ * back to the default name-ascending sort. */
+export function loadFileSort(
+  kind: FilePaneKind,
+  storage: Pick<Storage, 'getItem'> | undefined = typeof localStorage === 'undefined'
+    ? undefined
+    : localStorage,
+): FileSort {
+  const raw = storage?.getItem(storageKey(kind));
+  if (raw === null || raw === undefined) return { ...DEFAULT_FILE_SORT };
+  try {
+    return normalizeFileSort(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_FILE_SORT };
+  }
+}
+
+/** Persist the sort for one pane and return the normalized value. A
+ * read-only storage area must not block sorting. */
+export function saveFileSort(
+  kind: FilePaneKind,
+  sort: FileSort,
+  storage: Pick<Storage, 'setItem'> | undefined = typeof localStorage === 'undefined'
+    ? undefined
+    : localStorage,
+): FileSort {
+  try {
+    storage?.setItem(storageKey(kind), JSON.stringify(sort));
+  } catch {
+    // Ignore storage failures; the sort still applies for this session.
+  }
+  return sort;
+}

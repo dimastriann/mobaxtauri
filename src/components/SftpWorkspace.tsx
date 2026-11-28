@@ -8,7 +8,7 @@ import { useLocalFilesStore } from '../store/useLocalFilesStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { useTranslation } from '../store/useLocaleStore';
 import { joinLocalPath } from '../utils/localPath';
-import { DEFAULT_FILE_SORT, sortPaneEntries, type FileSort } from '../utils/filePaneSort';
+import { loadFileSort, saveFileSort, sortPaneEntries, type FileSort } from '../utils/filePaneSort';
 import PromptModal from './PromptModal';
 import SyncPreviewModal from './SyncPreviewModal';
 import { toaster } from './ui/toaster';
@@ -51,8 +51,10 @@ const SftpWorkspace: React.FC = () => {
     { kind: 'new-folder' } | { kind: 'rename'; entry: PaneEntry } | null
   >(null);
   const [syncOpen, setSyncOpen] = useState(false);
-  const [localSort, setLocalSort] = useState<FileSort>(DEFAULT_FILE_SORT);
-  const [remoteSort, setRemoteSort] = useState<FileSort>(DEFAULT_FILE_SORT);
+  const [localSort, setLocalSortState] = useState<FileSort>(() => loadFileSort('local'));
+  const [remoteSort, setRemoteSortState] = useState<FileSort>(() => loadFileSort('remote'));
+  const setLocalSort = (sort: FileSort): void => setLocalSortState(saveFileSort('local', sort));
+  const setRemoteSort = (sort: FileSort): void => setRemoteSortState(saveFileSort('remote', sort));
 
   const sortLabels = {
     name: t('files.sort.name'),

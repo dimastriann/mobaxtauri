@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FILE_SORT,
+  loadFileSort,
   normalizeFileSort,
+  saveFileSort,
   sortPaneEntries,
   toggleFileSort,
 } from './filePaneSort';
 import type { PaneEntry } from '../components/FilePane';
+
+const storage = (initial: Record<string, string> = {}) => {
+  const values = { ...initial };
+  return {
+    getItem: (key: string) => values[key] ?? null,
+    setItem: (key: string, next: string) => {
+      values[key] = next;
+    },
+    peek: (key: string) => values[key] ?? null,
+  };
+};
 
 const entry = (overrides: Partial<PaneEntry>): PaneEntry => ({
   key: overrides.name ?? '',
@@ -114,5 +127,32 @@ describe('filePaneSort', () => {
     const entries = [entry({ name: 'b', size: 2 }), entry({ name: 'a', size: 1 })];
     sortPaneEntries(entries, DEFAULT_FILE_SORT);
     expect(names(entries)).toEqual(['b', 'a']);
+  });
+
+  it('remembers the sort per pane and survives corrupt values', () => {
+    const target = storage();
+    expect(saveFileSort('remote', { field: 'size', descending: true }, target)).toEqual({
+      field: 'size',
+      descending: true,
+    });
+    expect(target.peek('files-sort-remote')).toBe('{"field":"size","descending":true}');
+    expect(loadFileSort('remote', target)).toEqual({ field: 'size', descending: true });
+    expect(loadFileSort('local', target)).toEqual(DEFAULT_FILE_SORT);
+
+    const broken = storage({ 'files-sort-remote': 'not json' });
+    expect(loadFileSort('remote', broken)).toEqual(DEFAULT_FILE_SORT);
+  });
+
+  it('read-only storage must not block saving', () => {
+    const failing = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    expect(saveFileSort('local', { field: 'modified', descending: true }, failing)).toEqual({
+      field: 'modified',
+      descending: true,
+    });
   });
 });
