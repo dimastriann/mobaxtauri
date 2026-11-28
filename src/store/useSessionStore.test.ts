@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Session, useSessionStore } from './useSessionStore';
 
 const health: NonNullable<Session['health']> = {
@@ -80,6 +80,36 @@ describe('session instances', () => {
     expect(state.sessions.some((session) => session.id === 'ssh-prod')).toBe(false);
     expect(state.sessions.some((session) => session.configId === 'ssh-prod')).toBe(false);
     expect(state.openTabs).toEqual(['local']);
+  });
+
+  it('detaches a tab without disconnecting or forgetting the session', () => {
+    const invokeMock = (
+      window as unknown as { __TAURI_INTERNALS__: { invoke: ReturnType<typeof vi.fn> } }
+    ).__TAURI_INTERNALS__.invoke;
+    invokeMock.mockClear();
+
+    useSessionStore.getState().openTab('ssh-prod');
+    useSessionStore.getState().updateSessionStatus('ssh-prod', 'connected');
+    useSessionStore.getState().detachTab('ssh-prod');
+
+    const state = useSessionStore.getState();
+    expect(state.openTabs).not.toContain('ssh-prod');
+    expect(state.activeSessionId).toBe('local');
+    expect(state.sessions.find((session) => session.id === 'ssh-prod')?.status).toBe('connected');
+    expect(invokeMock).not.toHaveBeenCalledWith('ssh_disconnect', expect.anything());
+  });
+
+  it('docks a detached tab back onto its existing session row', () => {
+    useSessionStore.getState().openTab('ssh-prod');
+    useSessionStore.getState().updateSessionStatus('ssh-prod', 'connected');
+    useSessionStore.getState().detachTab('ssh-prod');
+
+    useSessionStore.getState().openTab('ssh-prod');
+
+    const state = useSessionStore.getState();
+    expect(state.openTabs).toContain('ssh-prod');
+    expect(state.activeSessionId).toBe('ssh-prod');
+    expect(state.sessions.find((session) => session.id === 'ssh-prod')?.status).toBe('connected');
   });
 
   it('restores duplicate workspace entries as separate instances', () => {
