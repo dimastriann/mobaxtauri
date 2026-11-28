@@ -33,7 +33,9 @@ import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_PANE_RATIO,
   MIN_PANE_RATIO,
+  SESSION_DRAG_MIME,
   paneGridTemplate,
+  movePaneSession,
   type PaneSplitRatios,
 } from '../utils/workspacePanes';
 import { toaster } from './ui/toaster';
@@ -1250,6 +1252,7 @@ interface TerminalContainerProps {
   onActivateSession: (sessionId: string) => void;
   splitRatios?: PaneSplitRatios;
   onSplitRatioChange?: (axis: 'column' | 'row', ratio: number) => void;
+  onPaneSessionChange?: (panes: string[]) => void;
 }
 
 interface PanePlacement {
@@ -1279,6 +1282,7 @@ const TerminalContainer: React.FC<TerminalContainerProps> = ({
   onActivateSession,
   splitRatios = DEFAULT_PANE_SPLIT_RATIOS,
   onSplitRatioChange,
+  onPaneSessionChange,
 }) => {
   const { t } = useTranslation();
   const openTabs = useSessionStore((state) => state.openTabs);
@@ -1391,6 +1395,25 @@ const TerminalContainer: React.FC<TerminalContainerProps> = ({
             w="full"
             bg="bg.panel"
             overflow="hidden"
+            onDragOver={(event) => {
+              if (!onPaneSessionChange || paneIndex < 0) return;
+              if (!event.dataTransfer.types.includes(SESSION_DRAG_MIME)) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'move';
+            }}
+            onDrop={(event) => {
+              if (!onPaneSessionChange || paneIndex < 0) return;
+              const raw = event.dataTransfer.getData(SESSION_DRAG_MIME);
+              if (!raw) return;
+              event.preventDefault();
+              try {
+                const dragged = JSON.parse(raw) as { sessionId?: unknown };
+                if (typeof dragged.sessionId !== 'string') return;
+                onPaneSessionChange(movePaneSession(visibleIds, paneIndex, dragged.sessionId));
+              } catch {
+                // Ignore malformed drag payloads.
+              }
+            }}
           >
             <TerminalInstance
               sessionId={tabId}

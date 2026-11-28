@@ -1,5 +1,8 @@
 export const MAX_WORKSPACE_PANES = 4;
 
+/** MIME type for dragging a session tab onto a pane or another tab. */
+export const SESSION_DRAG_MIME = 'application/x-mobaxtauri-session';
+
 export type WorkspacePaneLayout = 'columns' | 'rows' | 'grid';
 
 const clampIndex = (index: number, length: number): number => {
@@ -80,6 +83,27 @@ export function paneOrderedTabs(
   const visibleSet = new Set(visible);
   const hidden = openTabs.filter((id) => !visibleSet.has(id));
   return [...visible, ...hidden];
+}
+
+/** Move a session into a pane slot after a tab drag. Dropping a tab that
+ * already has a pane swaps the two slots; a paneless tab takes over the
+ * slot and the displaced session stays an open tab without a pane. */
+export function movePaneSession(
+  panes: readonly string[],
+  targetIndex: number,
+  sessionId: string,
+): string[] {
+  if (targetIndex < 0 || targetIndex >= panes.length) return [...panes];
+  const from = panes.indexOf(sessionId);
+  if (from === targetIndex) return [...panes];
+  const next = [...panes];
+  if (from < 0) {
+    next[targetIndex] = sessionId;
+    return next;
+  }
+  next[from] = panes[targetIndex];
+  next[targetIndex] = sessionId;
+  return next;
 }
 
 /** Fraction of one grid axis given to the first track; both axes clamp to

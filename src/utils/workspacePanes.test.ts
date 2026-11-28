@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_WORKSPACE_PANES,
+  movePaneSession,
   normalizeActivePaneIndex,
   normalizePaneIndices,
   normalizePaneLayout,
@@ -128,5 +129,17 @@ describe('workspacePanes', () => {
     expect(paneOrderedTabs(['a', 'b'], ['gone', 'b', 'a'])).toEqual(['b', 'a']);
     // Duplicate pane ids collapse to one strip entry.
     expect(paneOrderedTabs(['a', 'b'], ['a', 'a', 'b'])).toEqual(['a', 'b']);
+  });
+
+  it('moves sessions between panes on tab drops', () => {
+    // Dropping a pane's tab onto another pane swaps the slots.
+    expect(movePaneSession(['a', 'b', 'c'], 2, 'a')).toEqual(['c', 'b', 'a']);
+    // A paneless tab takes over the slot; the displaced session leaves the grid.
+    expect(movePaneSession(['a', 'b'], 0, 'z')).toEqual(['z', 'b']);
+    // Dropping onto its own pane is a no-op.
+    expect(movePaneSession(['a', 'b'], 0, 'a')).toEqual(['a', 'b']);
+    // Out-of-range targets are ignored.
+    expect(movePaneSession(['a', 'b'], 5, 'a')).toEqual(['a', 'b']);
+    expect(movePaneSession(['a', 'b'], -1, 'a')).toEqual(['a', 'b']);
   });
 });

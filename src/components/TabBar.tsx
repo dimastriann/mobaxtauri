@@ -14,7 +14,7 @@ import {
 import { Session, useSessionStore } from '../store/useSessionStore';
 import { buildTabDisplayNames } from '../utils/sessionTabs';
 import { useTranslation } from '../store/useLocaleStore';
-import type { WorkspacePaneLayout } from '../utils/workspacePanes';
+import { SESSION_DRAG_MIME, type WorkspacePaneLayout } from '../utils/workspacePanes';
 import { ask } from '@tauri-apps/plugin-dialog';
 
 interface TabBarProps {
@@ -206,6 +206,14 @@ const TabBar: React.FC<TabBarProps> = ({
               }}
               onClick={(event) => handleTabClick(event, session.id)}
               onMouseDown={(e) => handleMiddleClick(e, session.id)}
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.setData(
+                  SESSION_DRAG_MIME,
+                  JSON.stringify({ sessionId: session.id }),
+                );
+                event.dataTransfer.effectAllowed = 'move';
+              }}
               display="flex"
               alignItems="center"
               gap="8px"

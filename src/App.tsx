@@ -679,6 +679,7 @@ function App() {
                     : { ...current, rowRatio: ratio },
                 )
               }
+              onPaneSessionChange={setPaneSessionIds}
             />
             <HealthBar />
           </Flex>
