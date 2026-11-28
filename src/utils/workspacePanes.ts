@@ -65,6 +65,47 @@ export function normalizePaneLayout(candidate: unknown, paneCount: number): Work
   return 'columns';
 }
 
+/** Fraction of one grid axis given to the first track; both axes clamp to
+ * keep every pane usable while dragging the divider. */
+export interface PaneSplitRatios {
+  /** Width share of the first column (`columns` and `grid` layouts). */
+  columnRatio: number;
+  /** Height share of the first row (`rows` and `grid` layouts). */
+  rowRatio: number;
+}
+
+export const MIN_PANE_RATIO = 0.15;
+export const MAX_PANE_RATIO = 0.85;
+export const DEFAULT_PANE_SPLIT_RATIOS: PaneSplitRatios = { columnRatio: 0.5, rowRatio: 0.5 };
+
+const clampRatio = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(MAX_PANE_RATIO, Math.max(MIN_PANE_RATIO, value))
+    : null;
+
+/** Validate a saved split-ratio object; missing or corrupt fields fall back
+ * to the default half-half split. */
+export function normalizePaneSplitRatios(candidate: unknown): PaneSplitRatios {
+  if (!candidate || typeof candidate !== 'object') {
+    return { ...DEFAULT_PANE_SPLIT_RATIOS };
+  }
+  const fields = candidate as Record<string, unknown>;
+  return {
+    columnRatio: clampRatio(fields.columnRatio) ?? DEFAULT_PANE_SPLIT_RATIOS.columnRatio,
+    rowRatio: clampRatio(fields.rowRatio) ?? DEFAULT_PANE_SPLIT_RATIOS.rowRatio,
+  };
+}
+
+/** CSS grid template for one split axis: two fr tracks weighted by `ratio`,
+ * or a single full-size track when `ratio` is null. The complement is
+ * rounded so float noise never reaches the style attribute. */
+export function paneGridTemplate(ratio: number | null): string {
+  if (ratio === null) return '1fr';
+  const share = clampRatio(ratio) ?? DEFAULT_PANE_SPLIT_RATIOS.columnRatio;
+  const complement = Math.round((1 - share) * 1e6) / 1e6;
+  return `minmax(0, ${share}fr) minmax(0, ${complement}fr)`;
+}
+
 interface PaneWorkspace {
   configIds: string[];
   activeIndex: number;

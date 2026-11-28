@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_PANE_SPLIT_RATIOS,
   MAX_WORKSPACE_PANES,
   normalizeActivePaneIndex,
   normalizePaneIndices,
   normalizePaneLayout,
+  normalizePaneSplitRatios,
   normalizeRuntimePanes,
+  paneGridTemplate,
   removeConfigFromPaneLayout,
 } from './workspacePanes';
 
@@ -85,5 +88,34 @@ describe('workspacePanes', () => {
       activePaneIndex: 1,
       paneLayout: 'rows',
     });
+  });
+
+  it('defaults split ratios for missing or corrupt saved values', () => {
+    expect(normalizePaneSplitRatios(undefined)).toEqual(DEFAULT_PANE_SPLIT_RATIOS);
+    expect(normalizePaneSplitRatios(null)).toEqual(DEFAULT_PANE_SPLIT_RATIOS);
+    expect(normalizePaneSplitRatios({})).toEqual(DEFAULT_PANE_SPLIT_RATIOS);
+    expect(normalizePaneSplitRatios({ columnRatio: 'x', rowRatio: 0.7 })).toEqual({
+      columnRatio: DEFAULT_PANE_SPLIT_RATIOS.columnRatio,
+      rowRatio: 0.7,
+    });
+  });
+
+  it('clamps split ratios into the usable range', () => {
+    expect(normalizePaneSplitRatios({ columnRatio: -1, rowRatio: 9 })).toEqual({
+      columnRatio: 0.15,
+      rowRatio: 0.85,
+    });
+    expect(normalizePaneSplitRatios({ columnRatio: 0.2, rowRatio: 0.8 })).toEqual({
+      columnRatio: 0.2,
+      rowRatio: 0.8,
+    });
+  });
+
+  it('renders split grid templates with rounded complements', () => {
+    expect(paneGridTemplate(null)).toBe('1fr');
+    expect(paneGridTemplate(0.5)).toBe('minmax(0, 0.5fr) minmax(0, 0.5fr)');
+    expect(paneGridTemplate(0.7)).toBe('minmax(0, 0.7fr) minmax(0, 0.3fr)');
+    expect(paneGridTemplate(0.3)).toBe('minmax(0, 0.3fr) minmax(0, 0.7fr)');
+    expect(paneGridTemplate(9)).toBe('minmax(0, 0.85fr) minmax(0, 0.15fr)');
   });
 });
