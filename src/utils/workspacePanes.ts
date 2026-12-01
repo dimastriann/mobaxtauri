@@ -85,6 +85,41 @@ export function paneOrderedTabs(
   return [...visible, ...hidden];
 }
 
+/** One strip cell: the tabs that start at a given column edge. A null
+ * `widthShare` marks the trailing cell that holds pane-less tabs. */
+export interface TabStripGroup {
+  tabIds: string[];
+  widthShare: number | null;
+}
+
+/** Group the tab strip so each pane's tab starts at its pane's column edge.
+ * Only a two-pane column split mirrors geometrically; every other layout
+ * returns null and keeps the packed strip. */
+export function tabStripGroups(
+  openTabs: readonly string[],
+  paneSessionIds: readonly string[],
+  paneLayout: WorkspacePaneLayout,
+  ratios: PaneSplitRatios,
+): TabStripGroup[] | null {
+  if (paneLayout !== 'columns') return null;
+  const open = new Set(openTabs);
+  const paneIds = paneSessionIds
+    .filter((id, index, ids) => open.has(id) && ids.indexOf(id) === index)
+    .slice(0, 2);
+  if (paneIds.length !== 2) return null;
+  const columnShare = clampRatio(ratios.columnRatio) ?? DEFAULT_PANE_SPLIT_RATIOS.columnRatio;
+  const paneless = openTabs.filter((id) => !paneIds.includes(id));
+  const groups: TabStripGroup[] = [
+    { tabIds: [paneIds[0]], widthShare: columnShare },
+    {
+      tabIds: [paneIds[1]],
+      widthShare: Math.round((1 - columnShare) * 1e6) / 1e6,
+    },
+  ];
+  if (paneless.length > 0) groups.push({ tabIds: paneless, widthShare: null });
+  return groups;
+}
+
 /** Move a session into a pane slot after a tab drag. Dropping a tab that
  * already has a pane swaps the two slots; a paneless tab takes over the
  * slot and the displaced session stays an open tab without a pane. */

@@ -11,6 +11,7 @@ import {
   paneGridTemplate,
   paneOrderedTabs,
   removeConfigFromPaneLayout,
+  tabStripGroups,
 } from './workspacePanes';
 
 describe('workspacePanes', () => {
@@ -141,5 +142,39 @@ describe('workspacePanes', () => {
     // Out-of-range targets are ignored.
     expect(movePaneSession(['a', 'b'], 5, 'a')).toEqual(['a', 'b']);
     expect(movePaneSession(['a', 'b'], -1, 'a')).toEqual(['a', 'b']);
+  });
+
+  it('aligns each tab with its pane column in a two-pane split', () => {
+    expect(
+      tabStripGroups(['a', 'b'], ['a', 'b'], 'columns', { columnRatio: 0.35, rowRatio: 0.5 }),
+    ).toEqual([
+      { tabIds: ['a'], widthShare: 0.35 },
+      { tabIds: ['b'], widthShare: 0.65 },
+    ]);
+  });
+
+  it('trails pane-less tabs after the pane columns', () => {
+    expect(
+      tabStripGroups(['a', 'b', 'c'], ['b', 'a'], 'columns', DEFAULT_PANE_SPLIT_RATIOS),
+    ).toEqual([
+      { tabIds: ['b'], widthShare: 0.5 },
+      { tabIds: ['a'], widthShare: 0.5 },
+      { tabIds: ['c'], widthShare: null },
+    ]);
+  });
+
+  it('keeps the packed strip for rows, grid, and single-pane layouts', () => {
+    expect(tabStripGroups(['a', 'b'], ['a', 'b'], 'rows', DEFAULT_PANE_SPLIT_RATIOS)).toBeNull();
+    expect(tabStripGroups(['a', 'b'], ['a', 'b'], 'grid', DEFAULT_PANE_SPLIT_RATIOS)).toBeNull();
+    expect(tabStripGroups(['a'], ['a'], 'columns', DEFAULT_PANE_SPLIT_RATIOS)).toBeNull();
+  });
+
+  it('drops stale pane ids before aligning', () => {
+    expect(
+      tabStripGroups(['a', 'b'], ['gone', 'a', 'b'], 'columns', DEFAULT_PANE_SPLIT_RATIOS),
+    ).toEqual([
+      { tabIds: ['a'], widthShare: 0.5 },
+      { tabIds: ['b'], widthShare: 0.5 },
+    ]);
   });
 });

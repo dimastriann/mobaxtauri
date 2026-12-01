@@ -39,6 +39,7 @@ describe('TabBar accessibility', () => {
         <TabBar
           onNewSession={vi.fn()}
           paneCount={1}
+          paneSessionIds={['ssh-prod']}
           paneLayout="columns"
           broadcastInput={false}
           onSetPaneLayout={onSetPaneLayout}
@@ -61,6 +62,7 @@ describe('TabBar accessibility', () => {
         <TabBar
           onNewSession={vi.fn()}
           paneCount={1}
+          paneSessionIds={['ssh-prod']}
           paneLayout="columns"
           broadcastInput={false}
           onSetPaneLayout={vi.fn()}

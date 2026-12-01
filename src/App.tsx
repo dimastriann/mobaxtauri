@@ -695,7 +695,9 @@ function App() {
             <TabBar
               onNewSession={handleNewSession}
               paneCount={paneSessionIds.length}
+              paneSessionIds={paneSessionIds}
               paneLayout={effectivePaneLayout}
+              splitRatios={paneSplitRatios}
               broadcastInput={broadcastInput && paneSessionIds.length > 1}
               onSetPaneLayout={setPaneLayoutChoice}
               onToggleBroadcast={() => setBroadcastInput((enabled) => !enabled)}
