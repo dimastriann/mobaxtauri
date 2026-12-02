@@ -1120,6 +1120,34 @@ const SessionLogsSettings: React.FC = () => {
 // ── About Section ────────────────────────────────────────────
 const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const openLogs = async () => {
+    try {
+      await invoke('open_logs_folder');
+    } catch (error) {
+      setNotice(String(error));
+    }
+  };
+
+  const clearWebviewData = async () => {
+    const confirmed = await ask(t('settings.about.clearDataConfirm'), {
+      title: t('settings.about.clearData'),
+      kind: 'warning',
+    });
+    if (!confirmed) return;
+    setBusy(true);
+    try {
+      await invoke('webview_clear_data');
+      setNotice(t('settings.about.clearDataDone'));
+    } catch (error) {
+      setNotice(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Stack gap={4} align="center" justify="center" flex={1} h="full">
       <Text fontSize="24px" fontWeight="bold" bgGradient="to-r" bgClip="text" color="blue.400">
@@ -1131,7 +1159,26 @@ const AboutSettings: React.FC = () => {
       <Text fontSize="12px" color="fg.muted" textAlign="center" maxW="250px">
         {t('settings.about.description')}
       </Text>
-      <Text fontSize="11px" color="fg.muted" mt={4}>
+      <HStack gap={2} mt={2}>
+        <Button size="xs" variant="outline" onClick={openLogs}>
+          {t('settings.about.openLogs')}
+        </Button>
+        <Button
+          size="xs"
+          variant="outline"
+          colorPalette="orange"
+          loading={busy}
+          onClick={clearWebviewData}
+        >
+          {t('settings.about.clearData')}
+        </Button>
+      </HStack>
+      {notice && (
+        <Text fontSize="11px" color="fg.muted" textAlign="center" maxW="280px">
+          {notice}
+        </Text>
+      )}
+      <Text fontSize="11px" color="fg.muted" mt={2}>
         {t('settings.about.madeWith')}
       </Text>
     </Stack>

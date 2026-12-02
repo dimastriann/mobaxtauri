@@ -573,6 +573,34 @@ fn startup_safe_mode(state: State<'_, StartupService>) -> bool {
     state.safe_mode()
 }
 
+/// Clear the webview's cache and local storage, the recovery path for
+/// corrupted WebView2 state.
+#[tauri::command]
+fn webview_clear_data(app_handle: AppHandle) -> Result<(), String> {
+    let window = app_handle
+        .get_webview_window("main")
+        .ok_or_else(|| "Main window is not available".to_string())?;
+    window
+        .clear_all_browsing_data()
+        .map_err(|error| format!("Failed to clear webview data: {error}"))
+}
+
+/// Open the folder that holds the application log files.
+#[tauri::command]
+fn open_logs_folder(app_handle: AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let dir = app_handle
+        .path()
+        .app_log_dir()
+        .map_err(|error| format!("Failed to resolve log directory: {error}"))?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|error| format!("Failed to create log directory: {error}"))?;
+    app_handle
+        .opener()
+        .open_path(dir.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|error| format!("Failed to open log folder: {error:?}"))
+}
+
 /// Whether the backend still holds a live connection for the session;
 /// attach-mode terminals use this to skip the connect flow.
 #[tauri::command]
@@ -1710,6 +1738,8 @@ pub fn run() {
             startup_report,
             startup_phase,
             startup_safe_mode,
+            webview_clear_data,
+            open_logs_folder,
             ssh_trust_host_key,
             known_hosts_list,
             known_hosts_export,

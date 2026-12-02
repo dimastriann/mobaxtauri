@@ -200,6 +200,11 @@ export const id: Record<TranslationKey, string> = {
   'settings.about.description':
     'Klien SSH dan emulator terminal modern yang dibangun dengan Tauri dan React.',
   'settings.about.madeWith': 'Dibuat dengan ?? menggunakan Rust + React',
+  'settings.about.openLogs': 'Buka folder log',
+  'settings.about.clearData': 'Bersihkan data webview',
+  'settings.about.clearDataConfirm':
+    'Bersihkan data cache webview dan penyimpanan lokal? Preferensi UI seperti tema, pintasan, dan urutan sortir akan direset. Tindakan ini tidak bisa dibatalkan.',
+  'settings.about.clearDataDone': 'Data webview dibersihkan.',
   'shortcut.newSession': 'Sesi baru',
   'shortcut.closeTab': 'Tutup tab aktif',
   'shortcut.nextTab': 'Tab berikutnya',

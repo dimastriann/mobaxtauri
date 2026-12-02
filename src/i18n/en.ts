@@ -202,6 +202,11 @@ export const en = {
   'settings.about.description':
     'A modern SSH client and terminal emulator built with Tauri and React.',
   'settings.about.madeWith': 'Made with ?? using Rust + React',
+  'settings.about.openLogs': 'Open logs folder',
+  'settings.about.clearData': 'Clear webview data',
+  'settings.about.clearDataConfirm':
+    'Clear cached webview data and local storage? UI preferences such as themes, shortcuts, and sort order will reset. This cannot be undone.',
+  'settings.about.clearDataDone': 'Webview data cleared.',
   'shortcut.newSession': 'New session',
   'shortcut.closeTab': 'Close active tab',
   'shortcut.nextTab': 'Next tab',
