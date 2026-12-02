@@ -1672,6 +1672,11 @@ fn quit_app(app_handle: AppHandle) {
 }
 
 pub fn run() {
+    // Capture Rust panics in the log: a silent startup close is otherwise
+    // invisible when the process dies before the UI can report anything.
+    std::panic::set_hook(Box::new(|info| {
+        log::error!("Unhandled panic: {info}");
+    }));
     tauri::Builder::default()
         .manage(AppState {
             ssh_sessions: SessionManager::default(),
@@ -1688,7 +1693,14 @@ pub fn run() {
         .manage(ForwardManager::default())
         .manage(StartupService::default())
         .plugin(tauri_plugin_store::Builder::new().build())
-        .plugin(tauri_plugin_log::Builder::new().build())
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(3))
+                .max_file_size(2 * 1024 * 1024)
+                .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -1696,6 +1708,11 @@ pub fn run() {
         // the UI is mounted so a crash before paint is visible next time.
         .setup(|app| {
             app.state::<StartupService>().attach(app.handle());
+            log::info!(
+                "MobaXTauri {} starting (pid {})",
+                env!("CARGO_PKG_VERSION"),
+                std::process::id()
+            );
             Ok(())
         })
         .on_page_load(|window, _payload| {
