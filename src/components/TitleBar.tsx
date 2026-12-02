@@ -13,6 +13,7 @@ interface TitleBarProps {
   setQuickConnectStr: (val: string) => void;
   onQuickConnect: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onContextMenu: (e: React.MouseEvent) => void;
+  suggestions?: string[];
 }
 
 const TitleBar: React.FC<TitleBarProps> = ({
@@ -21,6 +22,7 @@ const TitleBar: React.FC<TitleBarProps> = ({
   setQuickConnectStr,
   onQuickConnect,
   onContextMenu,
+  suggestions = [],
 }) => {
   const { t } = useTranslation();
   return (
@@ -65,7 +67,14 @@ const TitleBar: React.FC<TitleBarProps> = ({
           onChange={(e) => setQuickConnectStr(e.target.value)}
           onKeyDown={onQuickConnect}
           onContextMenu={onContextMenu}
+          list="quick-connect-suggestions"
+          aria-label={t('title.quickConnect')}
         />
+        <datalist id="quick-connect-suggestions">
+          {suggestions.map((suggestion) => (
+            <option key={suggestion} value={suggestion} />
+          ))}
+        </datalist>
 
         <HStack gap={1} pr={2} borderRight="1px solid" borderColor="border.subtle">
           <Tooltip content={t('title.shutdown')} showArrow>

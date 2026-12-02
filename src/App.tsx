@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Flex, Box, Text } from '@chakra-ui/react';
 import {
   LuPlus,
@@ -110,6 +110,16 @@ function App() {
   const [sidebarTab, setSidebarTab] = useState<'sessions' | 'sftp' | 'snippets' | 'tunnels'>(
     'sessions',
   );
+
+  // Quick-connect autocomplete from saved SSH profiles.
+  const quickConnectSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    for (const session of sessions) {
+      if (session.type !== 'ssh' || !session.host || !session.user) continue;
+      seen.add(`${session.user}@${session.host}:${session.port || 22}`);
+    }
+    return [...seen].slice(0, 10);
+  }, [sessions]);
   const [mainView, setMainView] = useState<'dashboard' | 'terminals' | 'files'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -642,6 +652,7 @@ function App() {
         setQuickConnectStr={setQuickConnectStr}
         onQuickConnect={handleQuickConnect}
         onContextMenu={handleInputContextMenu}
+        suggestions={quickConnectSuggestions}
       />
 
       {startupReport && !safeMode && (
