@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use tokio::sync::Mutex;
 
 const APP_DATA_FILE: &str = "mobaxtauri-data.json";
-const CURRENT_SCHEMA_VERSION: u32 = 4;
+const CURRENT_SCHEMA_VERSION: u32 = 5;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +16,9 @@ pub struct AppDataDocument {
     pub snippets: Vec<Value>,
     pub workspaces: Vec<Value>,
     pub connection_history: Vec<Value>,
+    /// Layout of the last session for the optional restore-on-launch setting.
+    #[serde(default)]
+    pub last_workspace: Option<Value>,
 }
 
 #[derive(Default)]
@@ -85,7 +88,8 @@ fn validate(document: AppDataDocument) -> Result<AppDataDocument, String> {
 /// v2 stores workspace membership as `configIds` plus `activeIndex`,
 /// because multiple tabs may now share one saved profile. v3 adds the pane
 /// grid, expressed as indices into `configIds`. v4 adds the draggable
-/// pane-split ratios, defaulted to half-half.
+/// pane-split ratios, defaulted to half-half. v5 adds the optional
+/// last-workspace snapshot for restore-on-launch.
 fn migrate(mut document: AppDataDocument) -> AppDataDocument {
     if document.schema_version == 1 {
         for workspace in &mut document.workspaces {
@@ -104,6 +108,9 @@ fn migrate(mut document: AppDataDocument) -> AppDataDocument {
             migrate_workspace_split_ratios(workspace);
         }
         document.schema_version = 4;
+    }
+    if document.schema_version == 4 {
+        document.schema_version = 5;
     }
     document
 }
@@ -305,6 +312,7 @@ mod tests {
             snippets: vec![],
             workspaces: vec![],
             connection_history: vec![],
+            last_workspace: None,
         }
     }
 
@@ -328,8 +336,28 @@ mod tests {
 
     #[test]
     fn rejects_unknown_schema_versions() {
-        assert!(validate(document(5)).is_err());
+        assert!(validate(document(6)).is_err());
         assert!(validate(document(1)).is_err());
+    }
+
+    #[test]
+    fn migrates_v4_documents_to_v5() {
+        let mut doc = document(4);
+        doc.workspaces = vec![json!({
+            "id": "workspace-1",
+            "name": "Production",
+            "configIds": ["ssh-prod"],
+            "activeIndex": 0,
+            "paneIndices": [0],
+            "activePaneIndex": 0,
+            "paneLayout": "columns",
+            "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+        })];
+
+        let migrated = migrate(doc);
+        validate(migrated.clone()).expect("migrated document must validate");
+        assert_eq!(migrated.schema_version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(migrated.last_workspace, None);
     }
 
     #[test]

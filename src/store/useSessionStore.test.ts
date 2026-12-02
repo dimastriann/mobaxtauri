@@ -82,6 +82,28 @@ describe('session instances', () => {
     expect(state.openTabs).toEqual(['local']);
   });
 
+  it('restores an unsaved layout snapshot', () => {
+    const restored = useSessionStore.getState().restoreLayout({
+      id: 'last-workspace',
+      name: 'Last workspace',
+      configIds: ['ssh-prod', 'ssh-prod'],
+      activeIndex: 1,
+      paneIndices: [0, 1],
+      activePaneIndex: 1,
+      paneLayout: 'columns',
+      paneSplitRatios: { columnRatio: 0.6, rowRatio: 0.4 },
+    });
+
+    expect(restored).not.toBeNull();
+    expect(restored?.tabIds).toHaveLength(2);
+    expect(restored?.paneIndices).toEqual([0, 1]);
+    expect(restored?.paneSplitRatios).toEqual({ columnRatio: 0.6, rowRatio: 0.4 });
+    const state = useSessionStore.getState();
+    expect(state.openTabs).toEqual(restored?.tabIds);
+    expect(state.activeSessionId).toBe(restored?.tabIds[1]);
+    expect(state.sessions.filter((session) => session.configId === 'ssh-prod')).toHaveLength(1);
+  });
+
   it('detaches a tab without disconnecting or forgetting the session', () => {
     const invokeMock = (
       window as unknown as { __TAURI_INTERNALS__: { invoke: ReturnType<typeof vi.fn> } }

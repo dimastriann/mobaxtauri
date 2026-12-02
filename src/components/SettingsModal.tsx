@@ -72,6 +72,7 @@ interface SettingsModalProps {
 type SettingsTab =
   | 'appearance'
   | 'terminal'
+  | 'startup'
   | 'ssh'
   | 'keys'
   | 'shortcuts'
@@ -86,6 +87,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const tabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
     { id: 'appearance', label: t('settings.tab.appearance'), icon: LuPalette },
     { id: 'terminal', label: t('settings.tab.terminal'), icon: LuTerminal },
+    { id: 'startup', label: t('settings.tab.startup'), icon: LuRotateCcw },
     { id: 'ssh', label: t('settings.tab.ssh'), icon: LuServer },
     { id: 'keys', label: t('settings.tab.keys'), icon: LuKeyRound },
     { id: 'shortcuts', label: t('settings.tab.shortcuts'), icon: LuKeyboard },
@@ -134,6 +136,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           <Box flex={1} overflowY="auto" className="custom-scrollbar" px={2}>
             {activeTab === 'appearance' && <AppearanceSettings />}
             {activeTab === 'terminal' && <TerminalSettings />}
+            {activeTab === 'startup' && <StartupSettings />}
             {activeTab === 'ssh' && <SshSettings />}
             {activeTab === 'keys' && <SshKeyManager />}
             {activeTab === 'shortcuts' && <ShortcutSettings />}
@@ -1118,6 +1121,43 @@ const SessionLogsSettings: React.FC = () => {
 };
 
 // ── About Section ────────────────────────────────────────────
+const StartupSettings: React.FC = () => {
+  const { t } = useTranslation();
+  const [restoreWorkspace, setRestoreWorkspace] = useState(
+    () => typeof localStorage !== 'undefined' && localStorage.getItem('restore-workspace') === '1',
+  );
+
+  const toggleRestoreWorkspace = (enabled: boolean) => {
+    localStorage.setItem('restore-workspace', enabled ? '1' : '0');
+    setRestoreWorkspace(enabled);
+  };
+
+  return (
+    <VStack align="stretch" gap={4}>
+      <Flex justify="space-between" align="center" gap={3}>
+        <Box>
+          <Text fontSize="13px" fontWeight="500">
+            {t('settings.startup.restoreWorkspace')}
+          </Text>
+          <Text fontSize="11px" color="fg.muted">
+            {t('settings.startup.restoreWorkspaceHint')}
+          </Text>
+        </Box>
+        <Switch.Root
+          checked={restoreWorkspace}
+          onCheckedChange={(event) => toggleRestoreWorkspace(event.checked)}
+          colorPalette="blue"
+        >
+          <Switch.HiddenInput />
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+        </Switch.Root>
+      </Flex>
+    </VStack>
+  );
+};
+
 const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);

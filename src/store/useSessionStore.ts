@@ -12,6 +12,7 @@ import {
   type WorkspacePaneLayout,
 } from '../utils/workspacePanes';
 import type { SshHealthSnapshot } from '../types/ssh';
+import { markManualConnect } from '../utils/runtimeMode';
 
 export type SessionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
@@ -150,6 +151,10 @@ interface SessionState {
   openTabs: string[]; // IDs of sessions currently open as tabs
   activeSessionId: string | null;
   isLoading: boolean;
+  /** One-shot startup load; restores the last workspace when enabled. */
+  initialize: () => Promise<RestoredWorkspace | null>;
+  /** Guards `initialize` against re-entry (StrictMode double effects). */
+  initialized: boolean;
 
   // Session CRUD
   addSession: (session: Session) => void;
@@ -198,6 +203,11 @@ interface SessionState {
 
   // Workspace Management
   workspaces: Workspace[];
+  /** Layout of the last session, for optional restore-on-launch. */
+  lastWorkspace: Workspace | null;
+  recordLastWorkspace: (workspace: Workspace | null) => void;
+  /** Restore an arbitrary layout (saved workspace or last-session snapshot). */
+  restoreLayout: (workspace: Workspace) => RestoredWorkspace | null;
   addWorkspace: (
     name: string,
     paneIndices?: number[],
@@ -227,6 +237,7 @@ interface PersistedAppData {
   snippets: Snippet[];
   workspaces: Workspace[];
   connectionHistory: ConnectionHistoryEntry[];
+  lastWorkspace?: Workspace | null;
 }
 
 type PersistedSession = Omit<Session, 'status'> & { status?: SessionStatus };
@@ -264,9 +275,11 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   openTabs: ['local'],
   activeSessionId: 'local',
   isLoading: true,
+  initialized: false,
   folders: [],
   snippets: [],
   workspaces: [],
+  lastWorkspace: null,
   connectionHistory: [],
 
   addSession: (session) => {
@@ -632,9 +645,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   restoreWorkspace: (id) => {
-    const state = get();
-    const workspace = state.workspaces.find((item) => item.id === id);
+    const workspace = get().workspaces.find((item) => item.id === id);
     if (!workspace) return null;
+    return get().restoreLayout(workspace);
+  },
+
+  restoreLayout: (workspace) => {
+    const state = get();
 
     const restoredSessions: Session[] = [];
     const restoredTabs: string[] = [];
@@ -699,6 +716,11 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     return { tabIds: tabs, activeIndex, paneIndices, activePaneIndex, paneLayout, paneSplitRatios };
   },
 
+  recordLastWorkspace: (workspace) => {
+    set({ lastWorkspace: workspace });
+    get().scheduleSave();
+  },
+
   recordConnection: (sessionId, status, message) => {
     const sessions = get().sessions;
     const session = sessions.find((item) => item.id === sessionId);
@@ -724,6 +746,23 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     get().scheduleSave();
   },
 
+  initialize: async () => {
+    if (get().initialized) return null;
+    set({ initialized: true });
+    await get().loadSessions();
+    if (typeof localStorage === 'undefined' || localStorage.getItem('restore-workspace') !== '1') {
+      return null;
+    }
+    const snapshot = get().lastWorkspace;
+    if (!snapshot || snapshot.configIds.length === 0) return null;
+    const restored = get().restoreLayout(snapshot);
+    if (!restored) return null;
+    for (const tabId of restored.tabIds) {
+      if (tabId !== 'local') markManualConnect(tabId);
+    }
+    return restored;
+  },
+
   loadSessions: async () => {
     try {
       const persisted = await invoke<PersistedAppData | null>('load_app_data');
@@ -732,6 +771,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       let savedSnippets: Snippet[];
       let savedWorkspaces: Workspace[];
       let savedHistory: ConnectionHistoryEntry[];
+      let savedLastWorkspace: Workspace | null = null;
 
       if (persisted) {
         savedSessions = persisted.sessions;
@@ -739,6 +779,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         savedSnippets = persisted.snippets;
         savedWorkspaces = persisted.workspaces;
         savedHistory = persisted.connectionHistory;
+        savedLastWorkspace = persisted.lastWorkspace
+          ? normalizeWorkspace(persisted.lastWorkspace)
+          : null;
       } else {
         const legacyStore = await load(STORAGE_PATH);
         savedSessions = (await legacyStore.get<Session[]>('sessions')) || [];
@@ -774,6 +817,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         folders: savedFolders,
         snippets: savedSnippets,
         workspaces: savedWorkspaces,
+        lastWorkspace: savedLastWorkspace,
         connectionHistory: savedHistory,
         openTabs: ['local'],
         activeSessionId: 'local',
@@ -837,12 +881,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         );
       await invoke('save_app_data', {
         document: {
-          schemaVersion: 4,
+          schemaVersion: 5,
           sessions: toSave,
           folders: state.folders,
           snippets: state.snippets,
           workspaces: state.workspaces,
           connectionHistory: state.connectionHistory,
+          lastWorkspace: state.lastWorkspace,
         } satisfies PersistedAppData,
       });
     } catch (err) {

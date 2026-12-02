@@ -46,6 +46,7 @@ export const id: Record<TranslationKey, string> = {
   'ssh.seconds': 'detik',
   'settings.tab.appearance': 'Tampilan',
   'settings.tab.terminal': 'Terminal',
+  'settings.tab.startup': 'Startup',
   'settings.tab.keys': 'Kunci',
   'settings.tab.ssh': 'SSH',
   'settings.tab.shortcuts': 'Pintasan',
@@ -197,6 +198,9 @@ export const id: Record<TranslationKey, string> = {
   'settings.shortcuts.duplicate':
     'Pintasan duplikat disorot. Hanya tindakan pertama yang cocok yang akan berjalan.',
   'settings.terminal.lines': 'baris',
+  'settings.startup.restoreWorkspace': 'Buka kembali workspace terakhir saat mulai',
+  'settings.startup.restoreWorkspaceHint':
+    'Memulihkan tab dan tata letak panel sebagai sesi terputus; hubungkan dengan menekan R.',
   'settings.about.description':
     'Klien SSH dan emulator terminal modern yang dibangun dengan Tauri dan React.',
   'settings.about.madeWith': 'Dibuat dengan ?? menggunakan Rust + React',

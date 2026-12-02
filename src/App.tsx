@@ -35,7 +35,12 @@ import { useExportImport } from './hooks/useExportImport';
 import { useIdleLock } from './hooks/useIdleLock';
 import { useSftpTransferEvents } from './hooks/useSftpTransferEvents';
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from './components/ContextMenu';
-import { findOpenInstanceId, Session, useSessionStore } from './store/useSessionStore';
+import {
+  findOpenInstanceId,
+  Session,
+  sessionConfigId,
+  useSessionStore,
+} from './store/useSessionStore';
 import { useTerminalAppearanceStore } from './store/useTerminalAppearanceStore';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
@@ -92,7 +97,7 @@ function App() {
   const closeTab = useSessionStore((state) => state.closeTab);
   const deleteSession = useSessionStore((state) => state.deleteSession);
   const updateSession = useSessionStore((state) => state.updateSession);
-  const loadSessions = useSessionStore((state) => state.loadSessions);
+  const initialize = useSessionStore((state) => state.initialize);
   const addFolder = useSessionStore((state) => state.addFolder);
   const renameFolder = useSessionStore((state) => state.renameFolder);
   const deleteFolder = useSessionStore((state) => state.deleteFolder);
@@ -483,8 +488,50 @@ function App() {
   ]);
 
   useEffect(() => {
-    loadSessions();
-  }, [loadSessions]);
+    void initialize().then((restored) => {
+      if (!restored) return;
+      const panes = restored.paneIndices
+        .map((index) => restored.tabIds[index])
+        .filter((id): id is string => Boolean(id));
+      setPaneSessionIds(panes.length ? panes : [restored.tabIds[restored.activeIndex]]);
+      setPaneLayout(restored.paneLayout);
+      setPaneSplitRatios(restored.paneSplitRatios);
+    });
+  }, [initialize]);
+
+  // Remember the live layout so the optional restore-on-launch setting can
+  // rebuild it. Skipped until sessions load, and a bare boot state never
+  // overwrites a richer snapshot.
+  useEffect(() => {
+    const state = useSessionStore.getState();
+    if (state.isLoading) return;
+    if (
+      openTabs.length === 1 &&
+      openTabs[0] === 'local' &&
+      (state.lastWorkspace?.configIds.length ?? 0) > 1
+    ) {
+      return;
+    }
+    const configIds = openTabs.map((tabId) => {
+      const session = state.sessions.find((entry) => entry.id === tabId);
+      return session ? sessionConfigId(session) : tabId;
+    });
+    const paneIndices = paneSessionIds
+      .map((tabId) => openTabs.indexOf(tabId))
+      .filter((index) => index >= 0);
+    const activeIndex = Math.max(openTabs.indexOf(activeSessionId ?? ''), 0);
+    const activePaneIndex = Math.max(paneIndices.indexOf(activeIndex), 0);
+    state.recordLastWorkspace({
+      id: 'last-workspace',
+      name: 'Last workspace',
+      configIds,
+      activeIndex,
+      paneIndices,
+      activePaneIndex,
+      paneLayout: normalizePaneLayout(paneLayout, paneSessionIds.length),
+      paneSplitRatios,
+    });
+  }, [openTabs, paneSessionIds, activeSessionId, paneLayout, paneSplitRatios]);
 
   // Keep the pane grid aligned with open tabs and the active session. This
   // renders the sync rather than scheduling an effect, so a closed tab never

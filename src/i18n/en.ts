@@ -49,6 +49,7 @@ export const en = {
   'ssh.seconds': 'seconds',
   'settings.tab.appearance': 'Appearance',
   'settings.tab.terminal': 'Terminal',
+  'settings.tab.startup': 'Startup',
   'settings.tab.keys': 'Keys',
   'settings.tab.ssh': 'SSH',
   'settings.tab.shortcuts': 'Shortcuts',
@@ -199,6 +200,9 @@ export const en = {
   'settings.shortcuts.duplicate':
     'Duplicate shortcuts are highlighted. Only the first matching action will run.',
   'settings.terminal.lines': 'lines',
+  'settings.startup.restoreWorkspace': 'Reopen last workspace on launch',
+  'settings.startup.restoreWorkspaceHint':
+    'Restores tabs and the pane layout as disconnected sessions; connect one by pressing R.',
   'settings.about.description':
     'A modern SSH client and terminal emulator built with Tauri and React.',
   'settings.about.madeWith': 'Made with ?? using Rust + React',

@@ -30,7 +30,7 @@ import { resolveTerminalTheme, toXtermTheme } from '../utils/terminalAppearance'
 import { loadReconnectSettings, reconnectDelayMs } from '../utils/reconnectPolicy';
 import type { WorkspacePaneLayout } from '../utils/workspacePanes';
 import { consumeDetached, consumePendingAttach } from '../utils/detachedSessions';
-import { isSafeMode } from '../utils/runtimeMode';
+import { consumeManualConnect, isSafeMode } from '../utils/runtimeMode';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_PANE_RATIO,
@@ -841,10 +841,11 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
             mirror('attach target lost, falling back to connect');
           }
           mirror('listeners ready, branching', canConnectDirectly(session) ? 'saved-c' : 'prompt');
-          if (isSafeMode()) {
-            // Safe mode never auto-connects: the user opts in per tab.
-            mirror('safe mode: waiting for manual reconnect');
-            updateStatus('disconnected', 'Safe mode');
+          if (isSafeMode() || consumeManualConnect(sessionId)) {
+            // Safe mode and restored workspaces never auto-connect: the
+            // user opts in per tab.
+            mirror('waiting for manual reconnect');
+            updateStatus('disconnected', 'Waiting for reconnect');
             showReconnectBanner(term);
             return;
           }
