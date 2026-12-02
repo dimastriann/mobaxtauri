@@ -266,6 +266,10 @@ export const id: Record<TranslationKey, string> = {
   'startup.previousCrash':
     'Peluncuran sebelumnya berhenti saat memulai (fase "{phase}" pada {time}, v{version}).',
   'startup.dismiss': 'Tutup',
+  'startup.safeMode':
+    'Mode aman aktif: rendering GPU, tema kustom, dan koneksi otomatis dinonaktifkan.',
+  'startup.safeModeHint': 'Buka tab lalu tekan R untuk terhubung saat siap.',
+  'startup.safeModeDisable': 'Matikan untuk sesi ini',
   'diagnostics.open': 'Diagnostik koneksi',
   'diagnostics.title': 'Diagnostik Koneksi',
   'diagnostics.target': 'Target',

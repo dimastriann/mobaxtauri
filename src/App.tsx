@@ -51,6 +51,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { emit, listen } from '@tauri-apps/api/event';
 import { consumeDetached, markDetached, markPendingAttach } from './utils/detachedSessions';
+import { setSafeMode } from './utils/runtimeMode';
 import {
   getSshConnectionTimeoutSeconds,
   SSH_HEALTH_EVENT,
@@ -358,11 +359,19 @@ function App() {
   // Startup beacon: surface a launch that died before the UI mounted, then
   // mark this launch as complete.
   const [startupReport, setStartupReport] = useState<StartupReport | null>(null);
+  const [safeMode, setSafeModeActive] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void invoke<StartupReport | null>('startup_report')
       .then((report) => {
         if (!cancelled && report) setStartupReport(report);
+      })
+      .catch(() => {});
+    void invoke<boolean>('startup_safe_mode')
+      .then((enabled) => {
+        if (cancelled || !enabled) return;
+        setSafeMode(true);
+        setSafeModeActive(true);
       })
       .catch(() => {});
     void invoke('startup_phase', { phase: 'ready' }).catch(() => {});
@@ -588,7 +597,7 @@ function App() {
         onContextMenu={handleInputContextMenu}
       />
 
-      {startupReport && (
+      {startupReport && !safeMode && (
         <Box
           px={3}
           py="6px"
@@ -620,6 +629,41 @@ function App() {
             onClick={() => setStartupReport(null)}
           >
             {t('startup.dismiss')}
+          </Box>
+        </Box>
+      )}
+
+      {safeMode && (
+        <Box
+          px={3}
+          py="6px"
+          bg="yellow.subtle"
+          borderBottom="1px solid"
+          borderColor="yellow.muted"
+          display="flex"
+          alignItems="center"
+          gap={3}
+          flexShrink={0}
+        >
+          <Text flex={1} fontSize="12px" color="yellow.fg">
+            {t('startup.safeMode')} {t('startup.safeModeHint')}
+          </Text>
+          <Box
+            as="button"
+            fontSize="12px"
+            px="8px"
+            py="2px"
+            borderRadius="4px"
+            color="yellow.fg"
+            border="1px solid"
+            borderColor="yellow.muted"
+            _hover={{ bg: 'yellow.muted' }}
+            onClick={() => {
+              setSafeMode(false);
+              setSafeModeActive(false);
+            }}
+          >
+            {t('startup.safeModeDisable')}
           </Box>
         </Box>
       )}

@@ -30,6 +30,7 @@ import { resolveTerminalTheme, toXtermTheme } from '../utils/terminalAppearance'
 import { loadReconnectSettings, reconnectDelayMs } from '../utils/reconnectPolicy';
 import type { WorkspacePaneLayout } from '../utils/workspacePanes';
 import { consumeDetached, consumePendingAttach } from '../utils/detachedSessions';
+import { isSafeMode } from '../utils/runtimeMode';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_PANE_RATIO,
@@ -566,11 +567,11 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
 
     const isLight = colorMode === 'light';
     const appearance = useTerminalAppearanceStore.getState();
-    const initialTheme = resolveTerminalTheme(
-      appearance.themes,
-      appearance.selectedThemeId,
-      colorMode,
-    );
+    // Safe mode skips user themes: a bad theme or GPU path must not be able
+    // to break the recovery launch.
+    const initialTheme = isSafeMode()
+      ? null
+      : resolveTerminalTheme(appearance.themes, appearance.selectedThemeId, colorMode);
     const fontPreferences = appearance.fontPreferences;
     const savedScrollback = Math.min(
       Math.max(parseInt(localStorage.getItem('terminal-scrollback') || '10000', 10), 1000),
@@ -605,19 +606,22 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     // Contexts are also lost at runtime under sustained heavy output on
     // some Windows/WebView2 GPU stacks; an unrecovered loss presents as a
     // terminal that stops repainting entirely, so dispose on loss and let
-    // xterm drop back to its DOM renderer.
-    try {
-      const webglAddon = new WebglAddon();
-      webglAddon.onContextLoss(() => {
-        try {
-          webglAddon.dispose();
-        } catch {
-          // already disposed / detached
-        }
-      });
-      term.loadAddon(webglAddon);
-    } catch {
-      // keep default renderer
+    // xterm drop back to its DOM renderer. Safe mode starts on the DOM
+    // renderer because a crashing GPU stack is a common startup failure.
+    if (!isSafeMode()) {
+      try {
+        const webglAddon = new WebglAddon();
+        webglAddon.onContextLoss(() => {
+          try {
+            webglAddon.dispose();
+          } catch {
+            // already disposed / detached
+          }
+        });
+        term.loadAddon(webglAddon);
+      } catch {
+        // keep default renderer
+      }
     }
 
     // Unicode 11 width rules keep wide chars/emoji and the cursor aligned
@@ -837,6 +841,13 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
             mirror('attach target lost, falling back to connect');
           }
           mirror('listeners ready, branching', canConnectDirectly(session) ? 'saved-c' : 'prompt');
+          if (isSafeMode()) {
+            // Safe mode never auto-connects: the user opts in per tab.
+            mirror('safe mode: waiting for manual reconnect');
+            updateStatus('disconnected', 'Safe mode');
+            showReconnectBanner(term);
+            return;
+          }
           if (canConnectDirectly(session)) {
             void doConnect();
           } else {
@@ -1076,7 +1087,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   useEffect(() => {
     const term = xtermRef.current;
     if (!term) return;
-    const theme = resolveTerminalTheme(themes, selectedThemeId, colorMode);
+    const theme = isSafeMode() ? null : resolveTerminalTheme(themes, selectedThemeId, colorMode);
     term.options.theme = theme
       ? toXtermTheme(theme)
       : colorMode === 'light'

@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
@@ -16,6 +17,37 @@ pub struct StartupReport {
     pub since_ms: u64,
     pub app_version: String,
     pub pid: u32,
+    /// Consecutive launches that died before reaching the ready phase.
+    #[serde(default)]
+    pub failures: u32,
+}
+
+/// Consecutive abnormal launches that switch the app to safe mode.
+pub const SAFE_MODE_FAILURE_THRESHOLD: u32 = 2;
+
+/// How many consecutive bad starts this launch represents: one more than the
+/// unfinished previous launch carried.
+pub fn next_failures(previous: Option<&StartupReport>) -> u32 {
+    match previous {
+        Some(report) if report.phase != "ready" => report.failures.saturating_add(1),
+        _ => 0,
+    }
+}
+
+/// Safe mode is on after repeated crashes or when explicitly requested.
+pub fn should_use_safe_mode(failures: u32, env_requested: bool) -> bool {
+    env_requested || failures >= SAFE_MODE_FAILURE_THRESHOLD
+}
+
+fn env_requests_safe_mode() -> bool {
+    std::env::var("MOBAXTAURI_SAFE_MODE")
+        .map(|value| {
+            matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes"
+            )
+        })
+        .unwrap_or(false)
 }
 
 pub fn now_millis() -> u64 {
@@ -66,6 +98,8 @@ fn clear_report(path: &Path) -> Result<(), String> {
 pub struct StartupService {
     path: Mutex<Option<PathBuf>>,
     previous: Mutex<Option<StartupReport>>,
+    failures: AtomicU32,
+    safe_mode: AtomicBool,
 }
 
 impl Default for StartupService {
@@ -73,6 +107,8 @@ impl Default for StartupService {
         Self {
             path: Mutex::new(None),
             previous: Mutex::new(None),
+            failures: AtomicU32::new(0),
+            safe_mode: AtomicBool::new(false),
         }
     }
 }
@@ -104,7 +140,25 @@ impl StartupService {
         if let Ok(mut slot) = self.path.lock() {
             *slot = Some(path);
         }
+        let previous = self.previous.lock().ok().and_then(|report| report.clone());
+        let failures = next_failures(previous.as_ref());
+        self.failures.store(failures, Ordering::Relaxed);
+        let safe_mode = should_use_safe_mode(failures, env_requests_safe_mode());
+        if safe_mode {
+            log::warn!("Safe mode enabled after {failures} abnormal start(s)");
+        }
+        self.safe_mode.store(safe_mode, Ordering::Relaxed);
         self.note_phase("init");
+    }
+
+    /// Consecutive launches that failed to reach the ready phase.
+    pub fn failures(&self) -> u32 {
+        self.failures.load(Ordering::Relaxed)
+    }
+
+    /// Whether this launch should skip GPU rendering and auto-connect.
+    pub fn safe_mode(&self) -> bool {
+        self.safe_mode.load(Ordering::Relaxed)
     }
 
     /// Record the current phase in the beacon file.
@@ -116,6 +170,7 @@ impl StartupService {
             since_ms: now_millis(),
             app_version: env!("CARGO_PKG_VERSION").to_string(),
             pid: std::process::id(),
+            failures: self.failures(),
         };
         if let Err(error) = write_report(&path, &report) {
             log::warn!("Failed to record startup phase '{phase}': {error}");
@@ -159,6 +214,7 @@ mod tests {
             since_ms: 1234,
             app_version: "0.16.0".into(),
             pid: 42,
+            failures: 1,
         };
         write_report(&path, &report).expect("write beacon");
         assert_eq!(read_report(&path), Some(report));
@@ -177,12 +233,14 @@ mod tests {
             since_ms: 1,
             app_version: "0.16.0".into(),
             pid: 1,
+            failures: 0,
         };
         let second = StartupReport {
             phase: "page-load".into(),
             since_ms: 2,
             app_version: "0.16.0".into(),
             pid: 1,
+            failures: 0,
         };
         write_report(&path, &first).expect("write first");
         write_report(&path, &second).expect("write second");
@@ -197,5 +255,31 @@ mod tests {
         std::fs::write(&path, b"not json").expect("write corrupt");
         assert_eq!(read_report(&path), None);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    fn report(phase: &str, failures: u32) -> StartupReport {
+        StartupReport {
+            phase: phase.into(),
+            since_ms: 0,
+            app_version: "0.16.0".into(),
+            pid: 1,
+            failures,
+        }
+    }
+
+    #[test]
+    fn failure_count_survives_unfinished_launches() {
+        assert_eq!(next_failures(None), 0);
+        assert_eq!(next_failures(Some(&report("init", 0))), 1);
+        assert_eq!(next_failures(Some(&report("page-load", 1))), 2);
+        assert_eq!(next_failures(Some(&report("ready", 9))), 0);
+    }
+
+    #[test]
+    fn safe_mode_follows_the_threshold_or_the_environment() {
+        assert!(!should_use_safe_mode(0, false));
+        assert!(!should_use_safe_mode(1, false));
+        assert!(should_use_safe_mode(SAFE_MODE_FAILURE_THRESHOLD, false));
+        assert!(should_use_safe_mode(0, true));
     }
 }

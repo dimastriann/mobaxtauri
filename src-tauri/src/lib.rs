@@ -567,6 +567,12 @@ fn startup_phase(state: State<'_, StartupService>, phase: String) {
     }
 }
 
+/// Whether this launch runs with GPU rendering and auto-connect disabled.
+#[tauri::command]
+fn startup_safe_mode(state: State<'_, StartupService>) -> bool {
+    state.safe_mode()
+}
+
 /// Whether the backend still holds a live connection for the session;
 /// attach-mode terminals use this to skip the connect flow.
 #[tauri::command]
@@ -1703,6 +1709,7 @@ pub fn run() {
             ssh_set_idle_timeout,
             startup_report,
             startup_phase,
+            startup_safe_mode,
             ssh_trust_host_key,
             known_hosts_list,
             known_hosts_export,

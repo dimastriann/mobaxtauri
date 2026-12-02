@@ -269,6 +269,10 @@ export const en = {
   'startup.previousCrash':
     'The previous launch stopped during startup (phase "{phase}" at {time}, v{version}).',
   'startup.dismiss': 'Dismiss',
+  'startup.safeMode':
+    'Safe mode is on: GPU rendering, custom themes, and automatic connections are disabled.',
+  'startup.safeModeHint': 'Open a tab and press R to connect when ready.',
+  'startup.safeModeDisable': 'Turn off for this session',
   'diagnostics.open': 'Connection diagnostics',
   'diagnostics.title': 'Connection Diagnostics',
   'diagnostics.target': 'Target',
