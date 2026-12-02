@@ -90,6 +90,15 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] SFTP column sorting by name, size, and modified time, remembered per pane
 - [x] Optional idle SSH session close (off by default) that never auto-reconnects
 
+## v0.16.0: startup resilience and workspace continuity
+
+- [x] Startup beacon that reports a launch which died before the UI mounted
+- [x] Safe mode after repeated failures or `MOBAXTAURI_SAFE_MODE=1` (DOM renderer, no themes, no auto-connect)
+- [x] Webview data repair and log-folder helpers in About settings
+- [x] Rotated logs with a 2 MB cap, panic capture, and local timestamps
+- [x] Optional restore-last-workspace on launch (tabs reopen disconnected)
+- [x] Per-session notes and quick-connect suggestions from saved profiles
+
 ## Later: broader workflows
 
 - [x] SSH agent support
