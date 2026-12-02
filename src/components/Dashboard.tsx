@@ -61,6 +61,11 @@ const SessionCard: React.FC<SessionCardProps> = ({ session, isConnected, onConne
       <Text fontSize="sm" color="fg.muted" lineClamp={1}>
         {session.user}@{session.host}
       </Text>
+      {session.notes?.trim() && (
+        <Text fontSize="xs" color="fg.subtle" lineClamp={2} mt={1} title={session.notes}>
+          {session.notes}
+        </Text>
+      )}
 
       <Flex justify="space-between" align="center" mt={3}>
         <Text fontSize="xs" color="fg.muted">

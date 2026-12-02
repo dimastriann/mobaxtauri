@@ -103,6 +103,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
       }}
       tabIndex={0}
       role="button"
+      title={session.notes?.trim() || undefined}
       aria-label={`${isOpen ? t('sidebar.activateSession', { name: session.name }) : t('sidebar.connectSession', { name: session.name })} (${t('sidebar.newConnectionHint')})`}
       onKeyDown={(e) => {
         if (e.key === 'Enter') onOpen();
@@ -166,7 +167,7 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
   const visibleSessions = sessions.filter((session) => !session.ephemeral);
   const filteredSessions = normalizedQuery
     ? visibleSessions.filter((session) =>
-        [session.name, session.host, session.tag].some((value) =>
+        [session.name, session.host, session.tag, session.notes].some((value) =>
           value?.toLocaleLowerCase().includes(normalizedQuery),
         ),
       )

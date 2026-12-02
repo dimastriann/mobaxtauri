@@ -571,6 +571,9 @@ export const id: Record<TranslationKey, string> = {
   'session.startupHelper':
     'Dijalankan di shell setelah terhubung; berguna untuk tmux, cd, atau setup lingkungan.',
   'session.startupPlaceholder': 'tmux attach || tmux new',
+  'session.notes': 'Catatan',
+  'session.notesHelper': 'Ditampilkan di tooltip sidebar dan kartu dasbor.',
+  'session.notesPlaceholder': 'Tujuan, pemilik, pengingat...',
   'session.logOutput': 'Catat output sesi ke file teks biasa',
   'session.logOutputHelper':
     'Merekam semua yang dicetak sesi — termasuk yang Anda ketik — ke folder log data aplikasi. Data sensitif bisa masuk ke log.',

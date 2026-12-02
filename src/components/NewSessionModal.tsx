@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Stack, Input, Button, HStack, Text } from '@chakra-ui/react';
+import { Stack, Input, Textarea, Button, HStack, Text } from '@chakra-ui/react';
 import { Session, useSessionStore } from '../store/useSessionStore';
 import { useCredentialStore, VAULT_MASTER_PASSWORD_REQUIRED } from '../store/useCredentialStore';
 import {
@@ -45,6 +45,7 @@ const NewSessionModal: React.FC<NewSessionModalProps> = ({
   const [allowKeyboardInteractive, setAllowKeyboardInteractive] = useState(true);
   const [jumpSessionId, setJumpSessionId] = useState<string | null>(null);
   const [startupCommand, setStartupCommand] = useState('');
+  const [notes, setNotes] = useState('');
   const [logOutput, setLogOutput] = useState(false);
   const [port, setPort] = useState(() => {
     const saved = localStorage.getItem('ssh-default-port');
@@ -91,6 +92,7 @@ const NewSessionModal: React.FC<NewSessionModalProps> = ({
         setUsePrivateKey(!!source.privateKeyPath);
         setPrivateKeyPath(source.privateKeyPath || '');
         setStartupCommand(source.startupCommand || '');
+        setNotes(source.notes || '');
         setLogOutput(source.logOutput ?? false);
         setSavePassword(duplicateSource ? false : (source.savePassword ?? true));
         setPassword('');
@@ -107,6 +109,7 @@ const NewSessionModal: React.FC<NewSessionModalProps> = ({
         setUsePrivateKey(false);
         setPrivateKeyPath('');
         setStartupCommand('');
+        setNotes('');
         setLogOutput(false);
         setSavePassword(true);
       }
@@ -152,6 +155,7 @@ const NewSessionModal: React.FC<NewSessionModalProps> = ({
         allowKeyboardInteractive,
         privateKeyPath: !useAgent && usePrivateKey && privateKeyPath ? privateKeyPath : undefined,
         startupCommand: startupCommand.trim() || undefined,
+        notes: notes.trim() || undefined,
         logOutput,
         savePassword: shouldSavePassword,
       });
@@ -199,6 +203,7 @@ const NewSessionModal: React.FC<NewSessionModalProps> = ({
       allowKeyboardInteractive,
       privateKeyPath: !useAgent && usePrivateKey && privateKeyPath ? privateKeyPath : undefined,
       startupCommand: startupCommand.trim() || undefined,
+      notes: notes.trim() || undefined,
       logOutput,
       savePassword: shouldSavePassword,
       // Memory-only when the user declined vault saving (persisted stores
@@ -555,6 +560,16 @@ const NewSessionModal: React.FC<NewSessionModalProps> = ({
                   placeholder={t('session.startupPlaceholder')}
                   size="sm"
                   fontFamily="monospace"
+                />
+              </Field>
+
+              <Field label={t('session.notes')} helperText={t('session.notesHelper')}>
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={t('session.notesPlaceholder')}
+                  size="sm"
+                  rows={2}
                 />
               </Field>
             </Stack>

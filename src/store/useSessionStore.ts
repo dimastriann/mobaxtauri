@@ -34,6 +34,8 @@ export interface Session {
   jumpSessionId?: string;
   /** Optional command sent to the shell immediately after connecting. */
   startupCommand?: string;
+  /** Free-text note shown in the sidebar tooltip and dashboard card. */
+  notes?: string;
   /** Opt-in plain-text session logging for this session's output. */
   logOutput?: boolean;
   status: SessionStatus;
