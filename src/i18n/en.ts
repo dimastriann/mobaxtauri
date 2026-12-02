@@ -266,6 +266,9 @@ export const en = {
   'app.closeConfirm':
     'SSH sessions are still connected. Closing MobaXTauri will disconnect them. Close anyway?',
   'app.close': 'Close',
+  'startup.previousCrash':
+    'The previous launch stopped during startup (phase "{phase}" at {time}, v{version}).',
+  'startup.dismiss': 'Dismiss',
   'diagnostics.open': 'Connection diagnostics',
   'diagnostics.title': 'Connection Diagnostics',
   'diagnostics.target': 'Target',

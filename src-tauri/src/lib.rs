@@ -20,6 +20,7 @@ pub mod sftp_transfer;
 pub mod sftp_utils;
 pub mod ssh;
 pub mod ssh_keys;
+pub mod startup;
 pub mod terminal_theme;
 pub mod transfers;
 mod vault_key;
@@ -37,6 +38,7 @@ use crate::session_types::{
 };
 use crate::ssh::SshSession;
 use crate::ssh_keys::SshKeyService;
+use crate::startup::{StartupReport, StartupService};
 use crate::transfers::TransferManager;
 use bytes::Bytes;
 use std::collections::HashMap;
@@ -547,6 +549,22 @@ async fn ssh_disconnect(
 #[tauri::command]
 fn ssh_set_idle_timeout(state: State<'_, AppState>, seconds: u64) {
     state.ssh_sessions.set_idle_timeout(seconds);
+}
+
+/// Report from the launch before this one if it died before the UI mounted.
+#[tauri::command]
+fn startup_report(state: State<'_, StartupService>) -> Option<StartupReport> {
+    state.previous_report()
+}
+
+/// Advance the startup beacon; `ready` marks the launch as complete.
+#[tauri::command]
+fn startup_phase(state: State<'_, StartupService>, phase: String) {
+    if phase == "ready" {
+        state.mark_ready();
+    } else {
+        state.note_phase(&phase);
+    }
 }
 
 /// Whether the backend still holds a live connection for the session;
@@ -1634,11 +1652,24 @@ pub fn run() {
         .manage(SshKeyService::default())
         .manage(TransferManager::default())
         .manage(ForwardManager::default())
+        .manage(StartupService::default())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_log::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        // Record the launch in a beacon file; the frontend clears it once
+        // the UI is mounted so a crash before paint is visible next time.
+        .setup(|app| {
+            app.state::<StartupService>().attach(app.handle());
+            Ok(())
+        })
+        .on_page_load(|window, _payload| {
+            window
+                .app_handle()
+                .state::<StartupService>()
+                .note_phase("page-load");
+        })
         // Closing the window while SSH sessions are live would silently
         // drop them. The backend owns that policy: block the close and let
         // the frontend ask for confirmation, then quit through the
@@ -1670,6 +1701,8 @@ pub fn run() {
             set_health_interval,
             set_health_visibility,
             ssh_set_idle_timeout,
+            startup_report,
+            startup_phase,
             ssh_trust_host_key,
             known_hosts_list,
             known_hosts_export,

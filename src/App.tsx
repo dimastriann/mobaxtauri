@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
-import { Flex, Box } from '@chakra-ui/react';
+import { Flex, Box, Text } from '@chakra-ui/react';
 import {
   LuPlus,
   LuPencil,
@@ -57,6 +57,7 @@ import {
   type SshConnectRequest,
   type SshHealthEvent,
 } from './types/ssh';
+import type { StartupReport } from './types/startup';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import {
   KeyboardShortcuts,
@@ -354,6 +355,22 @@ function App() {
     }
   }, []);
 
+  // Startup beacon: surface a launch that died before the UI mounted, then
+  // mark this launch as complete.
+  const [startupReport, setStartupReport] = useState<StartupReport | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void invoke<StartupReport | null>('startup_report')
+      .then((report) => {
+        if (!cancelled && report) setStartupReport(report);
+      })
+      .catch(() => {});
+    void invoke('startup_phase', { phase: 'ready' }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // The backend blocks window close while SSH sessions are live and emits
   // this event; confirm before quitting so sessions are not dropped silently.
   useEffect(() => {
@@ -570,6 +587,42 @@ function App() {
         onQuickConnect={handleQuickConnect}
         onContextMenu={handleInputContextMenu}
       />
+
+      {startupReport && (
+        <Box
+          px={3}
+          py="6px"
+          bg="orange.subtle"
+          borderBottom="1px solid"
+          borderColor="orange.muted"
+          display="flex"
+          alignItems="center"
+          gap={3}
+          flexShrink={0}
+        >
+          <Text flex={1} fontSize="12px" color="orange.fg">
+            {t('startup.previousCrash', {
+              phase: startupReport.phase,
+              time: new Date(startupReport.since_ms).toLocaleString(),
+              version: startupReport.app_version,
+            })}
+          </Text>
+          <Box
+            as="button"
+            fontSize="12px"
+            px="8px"
+            py="2px"
+            borderRadius="4px"
+            color="orange.fg"
+            border="1px solid"
+            borderColor="orange.muted"
+            _hover={{ bg: 'orange.muted' }}
+            onClick={() => setStartupReport(null)}
+          >
+            {t('startup.dismiss')}
+          </Box>
+        </Box>
+      )}
 
       <Flex flex={1} overflow="hidden">
         {/* Navigation Rail */}
