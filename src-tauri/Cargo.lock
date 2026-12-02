@@ -3534,7 +3534,7 @@ dependencies = [
 
 [[package]]
 name = "mobaxtauri"
-version = "0.15.1"
+version = "0.16.0"
 dependencies = [
  "argon2 0.5.3",
  "async-trait",
