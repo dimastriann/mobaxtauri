@@ -41,6 +41,13 @@ Get-WinEvent -FilterHashtable @{ LogName='Application'; StartTime=(Get-Date).Add
 
 ## 3. Check whether the OS is blocking the downloaded binary
 
+Every GitHub release publishes `SHA256SUMS.txt` next to the installers.
+Verify a download before running it:
+
+```powershell
+Get-FileHash .\MobaXTauri_0.17.0_x64_en-US.msi -Algorithm SHA256
+```
+
 Downloaded executables carry the Mark-of-the-Web, and Windows 11 Smart App
 Control or Defender can terminate unsigned downloads shortly after launch while
 locally built binaries keep working.
