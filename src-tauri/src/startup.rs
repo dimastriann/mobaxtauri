@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
-const BEACON_FILE: &str = "startup-state.json";
+pub const BEACON_FILE: &str = "startup-state.json";
 
 /// Snapshot of a launch that never reached the ready phase.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]

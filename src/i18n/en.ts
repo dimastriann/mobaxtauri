@@ -211,6 +211,8 @@ export const en = {
   'settings.about.clearDataConfirm':
     'Clear cached webview data and local storage? UI preferences such as themes, shortcuts, and sort order will reset. This cannot be undone.',
   'settings.about.clearDataDone': 'Webview data cleared.',
+  'settings.about.exportDiagnostics': 'Export diagnostics',
+  'settings.about.exportDiagnosticsDone': 'Report saved to {path}',
   'shortcut.newSession': 'New session',
   'shortcut.closeTab': 'Close active tab',
   'shortcut.nextTab': 'Next tab',

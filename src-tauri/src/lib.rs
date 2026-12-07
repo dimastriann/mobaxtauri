@@ -1,6 +1,7 @@
 pub mod auth_prompts;
 mod credentials;
 pub mod diagnostics;
+mod diagnostics_report;
 mod health;
 pub mod known_hosts;
 pub mod local_fs;
@@ -599,6 +600,35 @@ fn open_logs_folder(app_handle: AppHandle) -> Result<(), String> {
         .opener()
         .open_path(dir.to_string_lossy().to_string(), None::<&str>)
         .map_err(|error| format!("Failed to open log folder: {error:?}"))
+}
+
+/// Write a support report (environment, startup state, redacted log tails)
+/// and return its path.
+#[tauri::command]
+fn diagnostics_export_report(
+    app_handle: AppHandle,
+    state: State<'_, StartupService>,
+) -> Result<String, String> {
+    let data_dir = app_handle.path().app_data_dir().ok();
+    let log_dir = app_handle.path().app_log_dir().ok();
+    let startup_state = data_dir
+        .as_ref()
+        .and_then(|dir| std::fs::read_to_string(dir.join(startup::BEACON_FILE)).ok());
+    let webview = tauri::webview_version().unwrap_or_else(|_| "unknown".to_string());
+    let report = diagnostics_report::build_report(
+        &diagnostics_report::ReportInputs {
+            app_version: env!("CARGO_PKG_VERSION"),
+            webview_version: &webview,
+            safe_mode: state.safe_mode(),
+            data_dir: data_dir.as_deref(),
+            log_dir: log_dir.as_deref(),
+            startup_state: startup_state.as_deref(),
+        },
+        startup::now_millis(),
+    );
+    let dir = log_dir.ok_or_else(|| "Failed to resolve log directory".to_string())?;
+    let path = diagnostics_report::write_report(&dir, &report)?;
+    Ok(path.display().to_string())
 }
 
 /// Whether the backend still holds a live connection for the session;
@@ -1773,6 +1803,7 @@ pub fn run() {
             startup_safe_mode,
             webview_clear_data,
             open_logs_folder,
+            diagnostics_export_report,
             ssh_trust_host_key,
             known_hosts_list,
             known_hosts_export,

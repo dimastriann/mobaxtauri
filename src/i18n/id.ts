@@ -209,6 +209,8 @@ export const id: Record<TranslationKey, string> = {
   'settings.about.clearDataConfirm':
     'Bersihkan data cache webview dan penyimpanan lokal? Preferensi UI seperti tema, pintasan, dan urutan sortir akan direset. Tindakan ini tidak bisa dibatalkan.',
   'settings.about.clearDataDone': 'Data webview dibersihkan.',
+  'settings.about.exportDiagnostics': 'Ekspor diagnostik',
+  'settings.about.exportDiagnosticsDone': 'Laporan disimpan ke {path}',
   'shortcut.newSession': 'Sesi baru',
   'shortcut.closeTab': 'Tutup tab aktif',
   'shortcut.nextTab': 'Tab berikutnya',

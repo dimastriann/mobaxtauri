@@ -1188,6 +1188,18 @@ const AboutSettings: React.FC = () => {
     }
   };
 
+  const exportDiagnostics = async () => {
+    setBusy(true);
+    try {
+      const path = await invoke<string>('diagnostics_export_report');
+      setNotice(t('settings.about.exportDiagnosticsDone', { path }));
+    } catch (error) {
+      setNotice(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Stack gap={4} align="center" justify="center" flex={1} h="full">
       <Text fontSize="24px" fontWeight="bold" bgGradient="to-r" bgClip="text" color="blue.400">
@@ -1202,6 +1214,9 @@ const AboutSettings: React.FC = () => {
       <HStack gap={2} mt={2}>
         <Button size="xs" variant="outline" onClick={openLogs}>
           {t('settings.about.openLogs')}
+        </Button>
+        <Button size="xs" variant="outline" loading={busy} onClick={exportDiagnostics}>
+          {t('settings.about.exportDiagnostics')}
         </Button>
         <Button
           size="xs"
