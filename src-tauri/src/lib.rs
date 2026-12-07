@@ -1708,11 +1708,27 @@ pub fn run() {
         // the UI is mounted so a crash before paint is visible next time.
         .setup(|app| {
             app.state::<StartupService>().attach(app.handle());
+            let webview = tauri::webview_version().unwrap_or_else(|_| "unknown".to_string());
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .map(|path| path.display().to_string())
+                .unwrap_or_default();
+            let log_dir = app
+                .path()
+                .app_log_dir()
+                .map(|path| path.display().to_string())
+                .unwrap_or_default();
             log::info!(
-                "MobaXTauri {} starting (pid {})",
+                "MobaXTauri {} starting (pid {}) os={} arch={} webview2={}",
                 env!("CARGO_PKG_VERSION"),
-                std::process::id()
+                std::process::id(),
+                std::env::consts::OS,
+                std::env::consts::ARCH,
+                webview
             );
+            log::info!("Data directory: {data_dir}");
+            log::info!("Log directory: {log_dir}");
             Ok(())
         })
         .on_page_load(|window, _payload| {
