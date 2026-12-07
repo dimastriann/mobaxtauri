@@ -1,0 +1,39 @@
+name: "Windows diagnostics"
+
+# Manual-only: builds a debug binary for Windows. Debug builds keep the
+# console subsystem, so Rust panics and log output are visible when the app
+# closes early. The binary is unsigned and not packaged; it exists purely to
+# diagnose startup failures reported against release artifacts.
+on:
+  workflow_dispatch:
+
+jobs:
+  build-debug:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: setup node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - run: npm ci
+
+      - name: build frontend assets
+        run: npm run build
+
+      - name: build debug binary
+        run: cargo build --manifest-path src-tauri/Cargo.toml
+
+      - name: upload console build
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobaXTauri-console-debug
+          path: src-tauri/target/debug/mobaxtauri.exe
+          if-no-files-found: error
