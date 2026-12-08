@@ -56,6 +56,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { emit, listen } from '@tauri-apps/api/event';
 import { consumeDetached, markDetached, markPendingAttach } from './utils/detachedSessions';
+import { loadDetachedGeometry, saveDetachedGeometry } from './utils/detachedGeometry';
 import { setSafeMode } from './utils/runtimeMode';
 import {
   getSshConnectionTimeoutSeconds,
@@ -178,15 +179,40 @@ function App() {
   const handleDetachSession = useCallback(async (sessionId: string) => {
     const session = useSessionStore.getState().sessions.find((entry) => entry.id === sessionId);
     if (!session || session.type !== 'ssh') return;
+    const geometry = loadDetachedGeometry(sessionConfigId(session));
     markDetached(sessionId);
     try {
-      await invoke('ssh_detach_window', { sessionId, title: session.name });
+      await invoke('ssh_detach_window', {
+        sessionId,
+        title: session.name,
+        width: geometry?.width ?? null,
+        height: geometry?.height ?? null,
+        x: geometry?.x ?? null,
+        y: geometry?.y ?? null,
+      });
     } catch (error) {
       consumeDetached(sessionId);
       console.error('Failed to detach session', error);
       return;
     }
     useSessionStore.getState().detachTab(sessionId);
+  }, []);
+
+  // Remember how the user left a pop-out window so the next detach of the
+  // same profile opens at the same size and position.
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    listen<{ configId: string; width: number; height: number; x?: number; y?: number }>(
+      'detached-geometry',
+      (event) => {
+        saveDetachedGeometry(event.payload.configId, event.payload);
+      },
+    ).then((dispose) => {
+      unlisten = dispose;
+    });
+    return () => {
+      unlisten?.();
+    };
   }, []);
 
   // A detached window can hand its session back; reopen the tab and let the

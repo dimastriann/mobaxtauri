@@ -65,7 +65,7 @@ const CommandPalette = ({
         detail: session.host ?? t('palette.localTerminal'),
         category: t('palette.category.sessions'),
         icon: LuTerminal,
-        keywords: `${session.name} ${session.host ?? ''} ${session.user ?? ''} ${session.tag ?? ''}`,
+        keywords: `${session.name} ${session.host ?? ''} ${session.user ?? ''} ${session.tag ?? ''} ${session.notes ?? ''}`,
         run: () => onOpenSession(session.id),
       })),
       ...(canExecuteSnippet

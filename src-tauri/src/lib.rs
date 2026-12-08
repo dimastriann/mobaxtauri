@@ -648,6 +648,10 @@ async fn ssh_detach_window(
     app_handle: AppHandle,
     session_id: String,
     title: String,
+    width: Option<f64>,
+    height: Option<f64>,
+    x: Option<f64>,
+    y: Option<f64>,
 ) -> Result<(), String> {
     let label = detached_window_label(&session_id);
     if let Some(existing) = app_handle.get_webview_window(&label) {
@@ -665,12 +669,15 @@ async fn ssh_detach_window(
         })
         .collect();
     let url = format!("index.html?detached={encoded}");
-    tauri::WebviewWindowBuilder::new(&app_handle, &label, tauri::WebviewUrl::App(url.into()))
-        .title(title)
-        .inner_size(960.0, 640.0)
-        .min_inner_size(480.0, 320.0)
-        .build()
-        .map_err(|err| err.to_string())?;
+    let mut builder =
+        tauri::WebviewWindowBuilder::new(&app_handle, &label, tauri::WebviewUrl::App(url.into()))
+            .title(title)
+            .inner_size(width.unwrap_or(960.0), height.unwrap_or(640.0))
+            .min_inner_size(480.0, 320.0);
+    if let (Some(x), Some(y)) = (x, y) {
+        builder = builder.position(x, y);
+    }
+    builder.build().map_err(|err| err.to_string())?;
     Ok(())
 }
 

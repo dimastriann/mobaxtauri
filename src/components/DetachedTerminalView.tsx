@@ -68,6 +68,27 @@ const DetachedTerminalView: React.FC<DetachedTerminalViewProps> = ({ sessionId }
     let unlisten: (() => void) | null = null;
     win
       .onCloseRequested(async () => {
+        // Report the geometry before the window goes away; the main window
+        // persists it per profile.
+        const configId = session?.configId ?? sessionId.split('::')[0];
+        if (configId) {
+          try {
+            const [size, position, scale] = await Promise.all([
+              win.innerSize(),
+              win.outerPosition(),
+              win.scaleFactor(),
+            ]);
+            await emit('detached-geometry', {
+              configId,
+              width: size.width / scale,
+              height: size.height / scale,
+              x: position.x / scale,
+              y: position.y / scale,
+            });
+          } catch {
+            // geometry is best-effort
+          }
+        }
         if (dockingRef.current) return;
         await invoke('ssh_disconnect', { sessionId }).catch(() => {});
       })
@@ -77,7 +98,7 @@ const DetachedTerminalView: React.FC<DetachedTerminalViewProps> = ({ sessionId }
     return () => {
       unlisten?.();
     };
-  }, [sessionId]);
+  }, [session, sessionId]);
 
   const dockBack = useCallback(async () => {
     dockingRef.current = true;
