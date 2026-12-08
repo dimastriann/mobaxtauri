@@ -43,7 +43,7 @@ In particular, upgrading from a 0.3.x release prompts once for saved credentials
 | Productivity | Command snippets, command palette, configurable shortcuts, terminal search, and recording export |
 | Import and export | Application backup/restore, OpenSSH config import, and MobaXterm bookmark import |
 | Host information | Linux-focused OS detection and CPU, memory, swap, and disk health display |
-| Reliability | Crash-aware startup beacon with a next-launch report, safe mode after repeated failures, webview data repair, log rotation with panic capture, and an open-logs helper |
+| Reliability | Crash-aware startup beacon with a next-launch report, safe mode after repeated failures, webview data repair, rotated logs with panic capture, a one-click diagnostics report, an open-logs helper, and published SHA-256 checksums for release downloads |
 | Security | SSH host-key verification with trust prompt (TOFU), a trusted-hosts manager with export/import, saved passwords stored in a local Stronghold vault keyed by a per-install OS keychain key with an Argon2id fallback, manual/idle vault locking, and connection diagnostics with auth, timing, banner, and fingerprint details |
 | Interface | Responsive dashboard, dark/light themes, persistent background terminal views, keyboard/screen-reader improvements, and English/Bahasa Indonesia localization across the UI |
 

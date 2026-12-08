@@ -99,6 +99,15 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Optional restore-last-workspace on launch (tabs reopen disconnected)
 - [x] Per-session notes and quick-connect suggestions from saved profiles
 
+## v0.17.0: release artifact trust and diagnostics
+
+- [x] Startup logs the OS, architecture, WebView2 version, and resolved data/log directories
+- [x] One-click diagnostics report with environment summary, startup state, and redacted log tails
+- [x] `SHA256SUMS.txt` published with every release, plus download verification docs
+- [x] Console-enabled Windows diagnostic build workflow for crash reports
+- [x] Startup-failure troubleshooting guide (beacon phases, event log, Smart App Control, safe mode)
+- [x] Detached windows remember size and position per saved profile
+
 ## Later: broader workflows
 
 - [x] SSH agent support
