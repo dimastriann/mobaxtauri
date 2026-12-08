@@ -1206,7 +1206,7 @@ const AboutSettings: React.FC = () => {
         MobaXTauri
       </Text>
       <Text fontSize="13px" color="fg.muted">
-        v0.16.0
+        v0.17.0
       </Text>
       <Text fontSize="12px" color="fg.muted" textAlign="center" maxW="250px">
         {t('settings.about.description')}
