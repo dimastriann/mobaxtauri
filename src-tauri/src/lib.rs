@@ -562,8 +562,10 @@ fn startup_report(state: State<'_, StartupService>) -> Option<StartupReport> {
 #[tauri::command]
 fn startup_phase(state: State<'_, StartupService>, phase: String) {
     if phase == "ready" {
+        log::info!("Frontend ready");
         state.mark_ready();
     } else {
+        log::info!("Startup phase: {phase}");
         state.note_phase(&phase);
     }
 }
@@ -1714,7 +1716,7 @@ pub fn run() {
     std::panic::set_hook(Box::new(|info| {
         log::error!("Unhandled panic: {info}");
     }));
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(AppState {
             ssh_sessions: SessionManager::default(),
             sftp_sessions: Mutex::new(HashMap::new()),
@@ -1769,6 +1771,7 @@ pub fn run() {
             Ok(())
         })
         .on_page_load(|window, _payload| {
+            log::info!("Webview page load: {}", window.label());
             window
                 .app_handle()
                 .state::<StartupService>()
@@ -1777,7 +1780,8 @@ pub fn run() {
         // Closing the window while SSH sessions are live would silently
         // drop them. The backend owns that policy: block the close and let
         // the frontend ask for confirmation, then quit through the
-        // `quit_app` command.
+        // `quit_app` command. Every close request is logged so a silent exit
+        // has a trace.
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let app = window.app_handle();
@@ -1785,8 +1789,11 @@ pub fn run() {
                     .state::<AppState>()
                     .ssh_sessions
                     .has_active_sessions_now();
+                log::info!(
+                    "Close requested for window '{}' (live SSH sessions: {active})",
+                    window.label()
+                );
                 if active {
-                    log::info!("Close requested with live SSH sessions; asking for confirmation");
                     api.prevent_close();
                     let _ = window.emit("app-close-requested", ());
                 }
@@ -1875,8 +1882,13 @@ pub fn run() {
             session_logs_clear,
             session_logs_open_folder
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+    app.run(|_app_handle, event| match event {
+        tauri::RunEvent::ExitRequested { .. } => log::info!("Exit requested"),
+        tauri::RunEvent::Exit => log::info!("Application exiting"),
+        _ => {}
+    });
 }
 
 #[cfg(test)]
