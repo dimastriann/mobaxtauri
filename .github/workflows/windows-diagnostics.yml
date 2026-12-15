@@ -20,8 +20,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+      - name: install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          # Keep in sync with rust-toolchain.toml; see the comment there.
+          toolchain: "1.92.0"
 
       - run: npm ci
 

@@ -24,8 +24,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+      - name: install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          # Keep in sync with rust-toolchain.toml; the bundled import archive
+          # for api-ms-win-core-synch-l1-2-0 must not bind to vertdll.dll.
+          toolchain: "1.92.0"
 
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
@@ -64,6 +68,13 @@ jobs:
           releaseBody: "See the assets below to download MobaXTauri for your platform."
           releaseDraft: true
           prerelease: false
+
+      - name: check Windows import table
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        # Newer Rust toolchains bind WaitOnAddress/WakeByAddressAll to
+        # vertdll.dll, which crashes on some Windows 11 builds.
+        run: node scripts/check-windows-imports.mjs src-tauri/target/release/mobaxtauri.exe vertdll.dll
 
       - name: Prepare Portable Executable (Windows Only)
         if: matrix.platform == 'windows-latest'

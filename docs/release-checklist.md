@@ -7,6 +7,9 @@
 - [ ] Run `cargo test --manifest-path src-tauri/Cargo.toml`.
 - [ ] Run `npm run test -- --run`.
 - [ ] Run `npm run build`.
+- [ ] On Windows, verify the release binary does not import `vertdll.dll`:
+      `node scripts/check-windows-imports.mjs src-tauri/target/release/mobaxtauri.exe vertdll.dll`
+      (the release workflow enforces this too).
 - [ ] Complete the Windows, macOS, and Linux smoke checklists in
       `docs/smoke-tests/`.
 - [ ] Review the staged diff for secrets and generated artifacts.

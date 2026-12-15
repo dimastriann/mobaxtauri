@@ -105,3 +105,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017
 
 The installers download the WebView2 bootstrapper when the runtime is missing;
 the portable executable does not, so the runtime must already be installed.
+
+## Known crash: faulting module vertdll.dll (fixed in 0.17.1)
+
+Release binaries built with newer Rust toolchains imported `WaitOnAddress` and `WakeByAddressAll` (Rust std thread parking) from `vertdll.dll`. That export access-violates (0xC0000005) on some Windows 11 builds. 0.17.1 pins Rust 1.92.0, which binds the symbols through the `api-ms-win-core-synch-l1-2-0` API set, and the release workflow fails the build if `vertdll.dll` appears in the import table. If you see this crash signature on an older download, upgrade to 0.17.1 or later.

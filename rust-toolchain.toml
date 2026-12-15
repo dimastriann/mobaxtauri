@@ -1,0 +1,8 @@
+[toolchain]
+# Pinned: newer stable toolchains bundle an api-ms-win-core-synch-l1-2-0
+# import archive that binds WaitOnAddress / WakeByAddressAll to vertdll.dll,
+# whose export crashes on some Windows 11 builds. 1.92.0 binds the same
+# symbols to the API-set DLL. Verify release binaries with
+# scripts/check-windows-imports.mjs before bumping.
+channel = "1.92.0"
+components = ["clippy", "rustfmt"]
