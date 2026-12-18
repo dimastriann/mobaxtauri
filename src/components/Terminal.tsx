@@ -772,7 +772,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     // ── SSH data listener (from backend) ───────────────────
     const setupListeners = async () => {
       const [unData, unState, unHostKey, unAuthPrompt] = await Promise.all([
-        listen<string>(`ssh-data-${sessionId}`, (event) => {
+        listen<string>(`terminal-data-${sessionId}`, (event) => {
           queueOutput(event.payload);
           const now = Date.now();
           if (now - lastActivityUpdateRef.current >= 1000) {

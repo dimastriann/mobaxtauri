@@ -766,7 +766,7 @@ fn spawn_terminal_output<R: Runtime>(
     mut log_writer: Option<SessionLogWriter>,
 ) {
     tokio::spawn(async move {
-        let event_name = format!("ssh-data-{session_id}");
+        let event_name = format!("terminal-data-{session_id}");
         // Shell output counts as activity for the idle-session close; the
         // manager is absent under the mock test runtime, which just skips
         // the bookkeeping.
