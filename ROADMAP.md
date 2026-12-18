@@ -108,6 +108,12 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Startup-failure troubleshooting guide (beacon phases, event log, Smart App Control, safe mode)
 - [x] Detached windows remember size and position per saved profile
 
+## v0.18.0: real local terminal
+
+- [x] Local terminal tabs spawn the user's shell in a PTY (`pwsh`, `powershell`, `cmd` on Windows; `$SHELL`, bash, zsh, sh elsewhere)
+- [x] Live keystrokes, resizes, snippet execution, output streaming, and shell-exit handling in the local tab
+- [x] Non-blocking PTY teardown that avoids the `ClosePseudoConsole` hang on Windows versions before 11 24H2
+
 ## Later: broader workflows
 
 - [x] SSH agent support

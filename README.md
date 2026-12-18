@@ -35,7 +35,7 @@ In particular, upgrading from a 0.3.x release prompts once for saved credentials
 
 | Area | Current capability |
 | :--- | :--- |
-| SSH terminal | Multiple Xterm.js terminal tabs backed by asynchronous Rust SSH sessions |
+| SSH terminal | Multiple Xterm.js terminal tabs backed by asynchronous Rust SSH sessions, plus a local shell tab running the system shell in a PTY |
 | Authentication | Password, OpenSSH private-key, SSH agent, and keyboard-interactive/MFA (OTP) authentication |
 | SFTP | Dual-pane local/remote Files workspace with drag and drop, browse, filter, sortable columns (name/size/modified, remembered per pane), multi-select, upload, download, copy, rename, edit, create, delete, local file operations, one-way directory sync (push/pull with a dry-run preview), resume interrupted transfers, retry persisted failures, pause/resume/concurrency controls, and a global bandwidth limit |
 | SSH keys | Generate Ed25519/RSA keys, register existing keys, copy public keys, export keys, and deploy them to `authorized_keys` |
