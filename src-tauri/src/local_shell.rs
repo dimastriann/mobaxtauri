@@ -18,6 +18,7 @@ pub struct ShellSpec {
     pub args: Vec<String>,
 }
 
+#[cfg(windows)]
 fn find_in_path(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path)
