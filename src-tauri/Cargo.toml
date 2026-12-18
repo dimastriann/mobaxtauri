@@ -40,6 +40,7 @@ tauri-plugin-dialog = "2.7.0"
 tauri-plugin-clipboard-manager = "2"
 argon2 = "0.5"
 zeroize = "1"
+portable-pty = "0.9.0"
 
 [dev-dependencies]
 # Mock Tauri runtime for integration tests against the in-process SSH server.

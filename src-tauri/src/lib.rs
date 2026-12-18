@@ -5,6 +5,7 @@ mod diagnostics_report;
 mod health;
 pub mod known_hosts;
 pub mod local_fs;
+pub mod local_shell;
 mod persistence;
 pub mod port_forward;
 mod recording;
@@ -30,6 +31,7 @@ use crate::auth_prompts::AuthPromptService;
 use crate::credentials::CredentialService;
 use crate::health::{collect_health, HealthSnapshot};
 use crate::known_hosts::KnownHostsService;
+use crate::local_shell::LocalShellManager;
 use crate::persistence::{AppDataDocument, PersistenceService};
 use crate::port_forward::ForwardManager;
 use crate::session_manager::SessionManager;
@@ -550,6 +552,58 @@ async fn ssh_disconnect(
 #[tauri::command]
 fn ssh_set_idle_timeout(state: State<'_, AppState>, seconds: u64) {
     state.ssh_sessions.set_idle_timeout(seconds);
+}
+
+/// Start a local shell in a pty for the given terminal session.
+#[tauri::command]
+async fn local_shell_open(
+    app_handle: AppHandle,
+    state: State<'_, LocalShellManager>,
+    session_id: String,
+    cols: u16,
+    rows: u16,
+    shell: Option<String>,
+    cwd: Option<String>,
+) -> Result<(), String> {
+    state.open(
+        &app_handle,
+        &session_id,
+        cols,
+        rows,
+        shell.as_deref(),
+        cwd.as_deref(),
+    )
+}
+
+/// Send keystrokes to the local shell.
+#[tauri::command]
+async fn local_shell_write(
+    state: State<'_, LocalShellManager>,
+    session_id: String,
+    data: String,
+) -> Result<(), String> {
+    state.write(&session_id, &data)
+}
+
+/// Tell the local shell its terminal changed size.
+#[tauri::command]
+async fn local_shell_resize(
+    state: State<'_, LocalShellManager>,
+    session_id: String,
+    cols: u16,
+    rows: u16,
+) -> Result<(), String> {
+    state.resize(&session_id, cols, rows)
+}
+
+/// Close a local shell session.
+#[tauri::command]
+async fn local_shell_close(
+    state: State<'_, LocalShellManager>,
+    session_id: String,
+) -> Result<(), String> {
+    state.close(&session_id);
+    Ok(())
 }
 
 /// Report from the launch before this one if it died before the UI mounted.
@@ -1730,6 +1784,7 @@ pub fn run() {
         .manage(SshKeyService::default())
         .manage(TransferManager::default())
         .manage(ForwardManager::default())
+        .manage(LocalShellManager::default())
         .manage(StartupService::default())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(
@@ -1817,6 +1872,10 @@ pub fn run() {
             startup_safe_mode,
             webview_clear_data,
             open_logs_folder,
+            local_shell_open,
+            local_shell_write,
+            local_shell_resize,
+            local_shell_close,
             diagnostics_export_report,
             ssh_trust_host_key,
             known_hosts_list,
@@ -1884,9 +1943,14 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
-    app.run(|_app_handle, event| match event {
+    app.run(|app_handle, event| match event {
         tauri::RunEvent::ExitRequested { .. } => log::info!("Exit requested"),
-        tauri::RunEvent::Exit => log::info!("Application exiting"),
+        tauri::RunEvent::Exit => {
+            log::info!("Application exiting");
+            if let Some(manager) = app_handle.try_state::<LocalShellManager>() {
+                manager.close_all();
+            }
+        }
         _ => {}
     });
 }
