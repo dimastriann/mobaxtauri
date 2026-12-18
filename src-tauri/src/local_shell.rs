@@ -2,6 +2,7 @@
 //! streams bytes between the pty and the terminal UI.
 
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
+use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -16,6 +17,81 @@ const READ_CHUNK_BYTES: usize = 16 * 1024;
 pub struct ShellSpec {
     pub program: String,
     pub args: Vec<String>,
+}
+
+/// A selectable local shell for the settings drop-down. An empty `program`
+/// means automatic detection.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalShellOption {
+    pub id: String,
+    pub program: String,
+}
+
+fn shell_default_args(program: &str) -> Vec<String> {
+    let stem = Path::new(program)
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or(program)
+        .to_ascii_lowercase();
+    if stem == "pwsh" || stem == "powershell" {
+        vec!["-NoLogo".to_string()]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Detected shells the user can pick as the default local terminal. The
+/// first entry is always the automatic option.
+pub fn shell_options() -> Vec<LocalShellOption> {
+    let mut options = vec![LocalShellOption {
+        id: "auto".to_string(),
+        program: String::new(),
+    }];
+    #[cfg(windows)]
+    {
+        for (id, program) in [
+            ("pwsh", "pwsh.exe"),
+            ("powershell", "powershell.exe"),
+            ("cmd", "cmd.exe"),
+        ] {
+            if id == "cmd" || find_in_path(program).is_some() {
+                options.push(LocalShellOption {
+                    id: id.to_string(),
+                    program: program.to_string(),
+                });
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        if let Some(shell) = std::env::var_os("SHELL")
+            .map(PathBuf::from)
+            .filter(|path| is_executable(path))
+        {
+            candidates.push(shell);
+        }
+        for candidate in ["/bin/bash", "/bin/zsh", "/bin/sh"] {
+            let path = PathBuf::from(candidate);
+            if is_executable(&path) {
+                candidates.push(path);
+            }
+        }
+        let mut seen = std::collections::HashSet::new();
+        for path in candidates {
+            let program = path.to_string_lossy().into_owned();
+            if !seen.insert(program.clone()) {
+                continue;
+            }
+            let id = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| program.clone());
+            options.push(LocalShellOption { id, program });
+        }
+    }
+    options
 }
 
 #[cfg(windows)]
@@ -44,7 +120,7 @@ pub fn resolve_shell(override_shell: Option<&str>) -> ShellSpec {
     {
         return ShellSpec {
             program: path.to_string(),
-            args: Vec::new(),
+            args: shell_default_args(path),
         };
     }
     #[cfg(windows)]
@@ -372,6 +448,31 @@ mod tests {
         let spec = resolve_shell(Some("  C:/custom/shell.exe  "));
         assert_eq!(spec.program, "C:/custom/shell.exe");
         assert!(spec.args.is_empty());
+    }
+
+    #[test]
+    fn override_shell_flags_powershell_variants() {
+        assert_eq!(
+            resolve_shell(Some("pwsh.exe")).args,
+            vec!["-NoLogo".to_string()]
+        );
+        assert_eq!(
+            resolve_shell(Some("powershell")).args,
+            vec!["-NoLogo".to_string()]
+        );
+        assert!(resolve_shell(Some("cmd.exe")).args.is_empty());
+    }
+
+    #[test]
+    fn shell_options_start_with_auto() {
+        let options = shell_options();
+        assert_eq!(options[0].id, "auto");
+        assert!(options[0].program.is_empty());
+        #[cfg(windows)]
+        assert!(options.iter().any(|option| option.id == "cmd"));
+        assert!(options
+            .iter()
+            .all(|option| option.id == "auto" || !option.program.is_empty()));
     }
 
     #[test]

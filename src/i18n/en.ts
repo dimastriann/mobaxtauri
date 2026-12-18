@@ -225,6 +225,13 @@ export const en = {
   'settings.terminal.colorThemeAria': 'Terminal color theme',
   'settings.terminal.fontWeightAria': 'Terminal font weight',
   'settings.terminal.fontFamilyPlaceholder': 'e.g. Cascadia Code, monospace',
+  'settings.terminal.localShell': 'Local terminal shell',
+  'settings.terminal.localShellHint':
+    'Shell used by the Local Terminal tab. Applies the next time a local shell starts.',
+  'settings.terminal.localShellAuto': 'Automatic (detect)',
+  'settings.terminal.localShellPwsh': 'PowerShell 7 (pwsh)',
+  'settings.terminal.localShellPowershell': 'Windows PowerShell',
+  'settings.terminal.localShellCmd': 'Command Prompt (cmd)',
   'sidebar.list': 'LIST',
   'sidebar.workspaces': 'WORKSPACES',
   'sidebar.saveWorkspace': 'Save current tabs as workspace',

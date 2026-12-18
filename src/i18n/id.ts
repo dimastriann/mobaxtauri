@@ -223,6 +223,13 @@ export const id: Record<TranslationKey, string> = {
   'settings.terminal.colorThemeAria': 'Tema warna terminal',
   'settings.terminal.fontWeightAria': 'Ketebalan font terminal',
   'settings.terminal.fontFamilyPlaceholder': 'mis. Cascadia Code, monospace',
+  'settings.terminal.localShell': 'Shell terminal lokal',
+  'settings.terminal.localShellHint':
+    'Shell untuk tab Terminal Lokal. Berlaku saat shell lokal dijalankan berikutnya.',
+  'settings.terminal.localShellAuto': 'Otomatis (deteksi)',
+  'settings.terminal.localShellPwsh': 'PowerShell 7 (pwsh)',
+  'settings.terminal.localShellPowershell': 'Windows PowerShell',
+  'settings.terminal.localShellCmd': 'Command Prompt (cmd)',
   'sidebar.list': 'DAFTAR',
   'sidebar.workspaces': 'RUANG KERJA',
   'sidebar.saveWorkspace': 'Simpan tab saat ini sebagai ruang kerja',

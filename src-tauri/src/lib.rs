@@ -606,6 +606,12 @@ async fn local_shell_close(
     Ok(())
 }
 
+/// Shells the local terminal setting can pick from, starting with automatic.
+#[tauri::command]
+fn local_shell_options() -> Vec<local_shell::LocalShellOption> {
+    local_shell::shell_options()
+}
+
 /// Report from the launch before this one if it died before the UI mounted.
 #[tauri::command]
 fn startup_report(state: State<'_, StartupService>) -> Option<StartupReport> {
@@ -1876,6 +1882,7 @@ pub fn run() {
             local_shell_write,
             local_shell_resize,
             local_shell_close,
+            local_shell_options,
             diagnostics_export_report,
             ssh_trust_host_key,
             known_hosts_list,

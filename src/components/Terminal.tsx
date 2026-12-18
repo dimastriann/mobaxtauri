@@ -31,6 +31,7 @@ import { loadReconnectSettings, reconnectDelayMs } from '../utils/reconnectPolic
 import type { WorkspacePaneLayout } from '../utils/workspacePanes';
 import { consumeDetached, consumePendingAttach } from '../utils/detachedSessions';
 import { consumeManualConnect, isSafeMode } from '../utils/runtimeMode';
+import { loadLocalShellOverride } from '../utils/localShell';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_PANE_RATIO,
@@ -778,6 +779,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         sessionId,
         cols: term.cols || 80,
         rows: term.rows || 24,
+        shell: loadLocalShellOverride(),
       })
         .then(() => {
           if (disposed) return;

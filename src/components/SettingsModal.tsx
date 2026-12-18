@@ -43,6 +43,11 @@ import { useSessionStore } from '../store/useSessionStore';
 import { useCredentialStore } from '../store/useCredentialStore';
 import { useSftpStore } from '../store/useSftpStore';
 import { useTerminalAppearanceStore } from '../store/useTerminalAppearanceStore';
+import {
+  loadLocalShellOverride,
+  saveLocalShellOverride,
+  type LocalShellOption,
+} from '../utils/localShell';
 import { useTranslation } from '../store/useLocaleStore';
 import { LOCALES, type Locale } from '../i18n';
 import {
@@ -462,10 +467,39 @@ const TerminalSettings: React.FC = () => {
   const [scrollback, setScrollback] = useState(
     () => localStorage.getItem('terminal-scrollback') || '10000',
   );
+  const [localShellOptions, setLocalShellOptions] = useState<LocalShellOption[]>([]);
+  const [localShell, setLocalShell] = useState(() => loadLocalShellOverride() ?? '');
 
   useEffect(() => {
     void fetchThemes();
   }, [fetchThemes]);
+
+  useEffect(() => {
+    void invoke<LocalShellOption[]>('local_shell_options')
+      .then((options) => setLocalShellOptions(Array.isArray(options) ? options : []))
+      .catch(() => {});
+  }, []);
+
+  const localShellLabel = (id: string) => {
+    switch (id) {
+      case 'auto':
+        return t('settings.terminal.localShellAuto');
+      case 'pwsh':
+        return t('settings.terminal.localShellPwsh');
+      case 'powershell':
+        return t('settings.terminal.localShellPowershell');
+      case 'cmd':
+        return t('settings.terminal.localShellCmd');
+      case 'bash':
+        return 'bash';
+      case 'zsh':
+        return 'zsh';
+      case 'sh':
+        return 'sh';
+      default:
+        return id;
+    }
+  };
 
   const saveScrollback = (val: string) => {
     setScrollback(val);
@@ -594,6 +628,33 @@ const TerminalSettings: React.FC = () => {
             {t('settings.terminal.lines')}
           </Text>
         </HStack>
+      </Box>
+      <Box>
+        <Text fontSize="13px" color="fg" mb={1}>
+          {t('settings.terminal.localShell')}
+        </Text>
+        <select
+          aria-label={t('settings.terminal.localShell')}
+          value={localShell}
+          onChange={(event) => {
+            setLocalShell(event.target.value);
+            saveLocalShellOverride(event.target.value);
+          }}
+          style={settingsSelectStyle}
+        >
+          {localShellOptions.map((option) => (
+            <option
+              key={option.id}
+              value={option.program}
+              style={{ background: 'var(--chakra-colors-bg-panel)' }}
+            >
+              {localShellLabel(option.id)}
+            </option>
+          ))}
+        </select>
+        <Text fontSize="11px" color="fg.muted" mt={1}>
+          {t('settings.terminal.localShellHint')}
+        </Text>
       </Box>
       <Text fontSize="11px" color="fg.muted" fontStyle="italic">
         {t('terminal.applyNote')}
