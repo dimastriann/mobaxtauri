@@ -162,6 +162,8 @@ export const id: Record<TranslationKey, string> = {
   'terminal.attached': 'Terhubung ke sesi yang sedang berjalan.',
   'terminal.dockBack': 'Kembali ke jendela utama',
   'terminal.detachedLoading': 'Memuat sesi terpisah...',
+  'terminal.shellExited':
+    'Shell berhenti dengan kode {code}. Tekan R untuk membuka shell baru atau Q untuk menutup.',
   'terminal.connecting': 'Menghubungkan ke {user}@{host}:{port}...',
   'terminal.connected': 'Terhubung.',
   'terminal.connectionFailed': 'Koneksi gagal: {message}',

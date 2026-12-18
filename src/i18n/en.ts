@@ -164,6 +164,8 @@ export const en = {
   'terminal.attached': 'Attached to running session.',
   'terminal.dockBack': 'Dock back',
   'terminal.detachedLoading': 'Loading detached session...',
+  'terminal.shellExited':
+    'Shell exited with code {code}. Press R to start a new shell or Q to close.',
   'terminal.connecting': 'Connecting to {user}@{host}:{port}...',
   'terminal.connected': 'Connected.',
   'terminal.connectionFailed': 'Connection failed: {message}',

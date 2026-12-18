@@ -756,6 +756,66 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         });
     };
 
+    // Local (non-SSH) shells: keystrokes go to the pty and output arrives on
+    // the same terminal-data event as SSH sessions.
+    const sendLocalData = (data: string, source = 'terminal') => {
+      inputChain = inputChain
+        .then(async () => {
+          if (disposed) return;
+          await invoke('local_shell_write', { sessionId, data });
+        })
+        .catch((err: unknown) => {
+          if (disposed) return;
+          console.error(`Failed to send ${source} data to local shell:`, err);
+        });
+    };
+
+    const spawnLocalShell = () => {
+      if (disposed) return;
+      isDisconnectedRef.current = false;
+      updateStatus('connecting');
+      void invoke('local_shell_open', {
+        sessionId,
+        cols: term.cols || 80,
+        rows: term.rows || 24,
+      })
+        .then(() => {
+          if (disposed) return;
+          updateStatus('connected');
+          useSessionStore.getState().recordConnection(sessionId, 'connected');
+          requestAnimationFrame(() => xtermRef.current?.focus());
+        })
+        .catch((error: unknown) => {
+          if (disposed) return;
+          const message = String(error);
+          term.writeln(`\r\n\x1b[31m${message}\x1b[0m`);
+          updateStatus('error', message);
+          isDisconnectedRef.current = true;
+          showReconnectBanner(term);
+        });
+    };
+
+    const setupLocalListeners = async () => {
+      const [unOutput, unExit] = await Promise.all([
+        listen<string>(`terminal-data-${sessionId}`, (event) => {
+          queueOutput(event.payload);
+        }),
+        listen<number>(`local-shell-exit-${sessionId}`, (event) => {
+          if (disposed) return;
+          const code = event.payload;
+          updateStatus('disconnected', `Shell exited with code ${code}`);
+          useSessionStore.getState().recordConnection(sessionId, 'disconnected');
+          term.writeln(`\r\n\x1b[33m${t('terminal.shellExited', { code })}\x1b[0m`);
+          isDisconnectedRef.current = true;
+        }),
+      ]);
+      unlistenDataRef.current = () => {
+        unOutput();
+        unExit();
+      };
+      if (disposed) unlistenDataRef.current();
+    };
+
     // ── Welcome banner ─────────────────────────────────────
     term.writeln(`\x1b[38;5;81m● MobaxTauri\x1b[0m v0.17.1`);
     if (session?.type === 'ssh') {
@@ -866,6 +926,17 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         });
     }
 
+    if (session?.type === 'local') {
+      void setupLocalListeners()
+        .then(() => {
+          if (disposed) return;
+          spawnLocalShell();
+        })
+        .catch((error: unknown) => {
+          if (!disposed) console.error('Failed to attach local terminal listeners:', error);
+        });
+    }
+
     // ── Terminal input handler ──────────────────────────────
     const handleTerminalData = (data: string) => {
       // Passphrase mode: masked intake like password mode, submitted to
@@ -941,7 +1012,9 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         if (data === 'r' || data === 'R') {
           isDisconnectedRef.current = false;
           reconnectAttemptRef.current = 0;
-          if (currentSession && canConnectDirectly(currentSession)) {
+          if (currentSession?.type === 'local') {
+            spawnLocalShell();
+          } else if (currentSession && canConnectDirectly(currentSession)) {
             doConnect();
           } else {
             promptPassword();
@@ -956,7 +1029,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       }
 
       // Normal mode: send data to SSH backend. Broadcast only from the
-      // focused pane and only to visible, connected SSH panes.
+      // focused pane and only to visible, connected SSH panes. Local shells
+      // receive raw keystrokes.
       if (currentSession?.type === 'ssh') {
         const targets = isFocusedRef.current
           ? connectedBroadcastTargets(
@@ -967,6 +1041,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
           : [];
         if (targets.length > 0) sendBroadcastData(data, targets);
         else sendSshData(data);
+      } else if (currentSession?.type === 'local') {
+        sendLocalData(data);
       }
     };
     term.onData(handleTerminalData);
@@ -989,6 +1065,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     term.onResize(({ cols, rows }) => {
       if (session?.type === 'ssh') {
         invoke('ssh_resize', { sessionId, cols, rows }).catch(() => {});
+      } else if (session?.type === 'local') {
+        invoke('local_shell_resize', { sessionId, cols, rows }).catch(() => {});
       }
     });
 
@@ -998,6 +1076,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       const currentSession = useSessionStore.getState().sessions.find((s) => s.id === sessionId);
       if (currentSession?.type === 'ssh') {
         sendSshData(data, 'snippet');
+      } else if (currentSession?.type === 'local') {
+        sendLocalData(data, 'snippet');
       } else {
         term.write(data);
       }
@@ -1029,6 +1109,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       if (sess?.type === 'ssh' && !consumeDetached(sessionId)) {
         invoke('ssh_auth_cancel', { sessionId }).catch(() => {});
         invoke('ssh_disconnect', { sessionId }).catch(() => {});
+      } else if (sess?.type === 'local') {
+        invoke('local_shell_close', { sessionId }).catch(() => {});
       }
 
       term.dispose();
