@@ -31,7 +31,7 @@ import { loadReconnectSettings, reconnectDelayMs } from '../utils/reconnectPolic
 import type { WorkspacePaneLayout } from '../utils/workspacePanes';
 import { consumeDetached, consumePendingAttach } from '../utils/detachedSessions';
 import { consumeManualConnect, isSafeMode } from '../utils/runtimeMode';
-import { loadLocalShellOverride } from '../utils/localShell';
+import { loadLocalShellProfile } from '../utils/localShell';
 import { appSkinTerminalTheme } from '../utils/appThemes';
 import { useAppThemeStore } from '../store/useAppThemeStore';
 import { useAppearancePrefsStore } from '../store/useAppearancePrefsStore';
@@ -579,9 +579,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       ? null
       : resolveTerminalTheme(appearance.themes, appearance.selectedThemeId, colorMode);
     const syncedTheme =
-      !selectedTheme &&
-      !isSafeMode() &&
-      useAppearancePrefsStore.getState().syncTerminalSkin
+      !selectedTheme && !isSafeMode() && useAppearancePrefsStore.getState().syncTerminalSkin
         ? appSkinTerminalTheme(useAppThemeStore.getState().themeId, colorMode)
         : null;
     const fontPreferences = appearance.fontPreferences;
@@ -784,11 +782,21 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       if (disposed) return;
       isDisconnectedRef.current = false;
       updateStatus('connecting');
+      const snapshot = useSessionStore.getState().sessions.find((entry) => entry.id === sessionId);
+      const localShell = snapshot?.type === 'local' ? snapshot.localShell : undefined;
       void invoke('local_shell_open', {
         sessionId,
-        cols: term.cols || 80,
-        rows: term.rows || 24,
-        shell: loadLocalShellOverride(),
+        request: {
+          cols: term.cols || 80,
+          rows: term.rows || 24,
+          profile: localShell
+            ? localShell.program
+              ? null
+              : (localShell.id ?? null)
+            : loadLocalShellProfile(),
+          shell: localShell?.program ?? null,
+          args: localShell?.args ?? null,
+        },
       })
         .then(() => {
           if (disposed) return;

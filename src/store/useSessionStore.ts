@@ -36,6 +36,8 @@ export interface Session {
   startupCommand?: string;
   /** Free-text note shown in the sidebar tooltip and dashboard card. */
   notes?: string;
+  /** Runtime local-shell profile for a local terminal tab (not persisted). */
+  localShell?: { id?: string; program?: string; args?: string[] };
   /** Opt-in plain-text session logging for this session's output. */
   logOutput?: boolean;
   status: SessionStatus;

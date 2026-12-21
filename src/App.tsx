@@ -67,6 +67,7 @@ import {
   type SshHealthEvent,
 } from './types/ssh';
 import type { StartupReport } from './types/startup';
+import { localProfileShortName, parseShellArgs, type LocalShellOption } from './utils/localShell';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import {
   KeyboardShortcuts,
@@ -235,6 +236,68 @@ function App() {
       unlisten?.();
     };
   }, []);
+
+  // Local terminal profiles: open a fresh ephemeral local tab for a detected
+  // shell profile or a custom executable.
+  const openLocalSession = useCallback(
+    (shell: LocalShellOption) => {
+      const state = useSessionStore.getState();
+      const id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const name =
+        shell.kind === 'wsl'
+          ? `WSL · ${shell.id.replace(/^wsl:/, '')}`
+          : shell.kind === 'auto'
+            ? t('terminal.localTerminal')
+            : `Local · ${localProfileShortName(shell)}`;
+      state.upsertSession({
+        id,
+        name,
+        type: 'local',
+        status: 'disconnected',
+        ephemeral: true,
+        localShell:
+          shell.kind === 'custom'
+            ? { program: shell.program, args: shell.args }
+            : { id: shell.id, args: shell.args },
+      });
+      setMainView('terminals');
+      activateTerminalSession(id);
+    },
+    [activateTerminalSession, t],
+  );
+
+  const handleOpenLocalProfile = useCallback(
+    (profile: LocalShellOption) => openLocalSession(profile),
+    [openLocalSession],
+  );
+
+  const handleCustomLocalShell = useCallback(() => {
+    setPromptConfig({
+      title: t('localMenu.customTitle'),
+      fields: [
+        {
+          key: 'program',
+          label: t('localMenu.customProgram'),
+          placeholder: 'C:\\Program Files\\Git\\bin\\bash.exe',
+        },
+        {
+          key: 'args',
+          label: t('localMenu.customArgs'),
+          placeholder: '--login -i',
+        },
+      ],
+      onConfirm: ({ program, args }) => {
+        const trimmed = (program ?? '').trim();
+        if (!trimmed) return;
+        openLocalSession({
+          id: 'custom',
+          kind: 'custom',
+          program: trimmed,
+          args: parseShellArgs(args ?? ''),
+        });
+      },
+    });
+  }, [openLocalSession, t]);
 
   const handleQuickConnect = async (
     e: React.KeyboardEvent<HTMLInputElement>,
@@ -682,6 +745,9 @@ function App() {
         onQuickConnect={handleQuickConnect}
         onContextMenu={handleInputContextMenu}
         suggestions={quickConnectSuggestions}
+        onOpenLocalProfile={handleOpenLocalProfile}
+        onCustomLocalShell={handleCustomLocalShell}
+        onNewSession={handleNewSession}
       />
 
       {startupReport && !safeMode && (

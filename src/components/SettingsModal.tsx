@@ -44,8 +44,8 @@ import { useCredentialStore } from '../store/useCredentialStore';
 import { useSftpStore } from '../store/useSftpStore';
 import { useTerminalAppearanceStore } from '../store/useTerminalAppearanceStore';
 import {
-  loadLocalShellOverride,
-  saveLocalShellOverride,
+  loadLocalShellProfile,
+  saveLocalShellProfile,
   type LocalShellOption,
 } from '../utils/localShell';
 import { useTranslation } from '../store/useLocaleStore';
@@ -468,7 +468,7 @@ const TerminalSettings: React.FC = () => {
     () => localStorage.getItem('terminal-scrollback') || '10000',
   );
   const [localShellOptions, setLocalShellOptions] = useState<LocalShellOption[]>([]);
-  const [localShell, setLocalShell] = useState(() => loadLocalShellOverride() ?? '');
+  const [localShell, setLocalShell] = useState(() => loadLocalShellProfile());
 
   useEffect(() => {
     void fetchThemes();
@@ -480,8 +480,8 @@ const TerminalSettings: React.FC = () => {
       .catch(() => {});
   }, []);
 
-  const localShellLabel = (id: string) => {
-    switch (id) {
+  const localShellLabel = (option: LocalShellOption) => {
+    switch (option.kind) {
       case 'auto':
         return t('settings.terminal.localShellAuto');
       case 'pwsh':
@@ -490,14 +490,12 @@ const TerminalSettings: React.FC = () => {
         return t('settings.terminal.localShellPowershell');
       case 'cmd':
         return t('settings.terminal.localShellCmd');
-      case 'bash':
-        return 'bash';
-      case 'zsh':
-        return 'zsh';
-      case 'sh':
-        return 'sh';
+      case 'git-bash':
+        return 'Git Bash';
+      case 'wsl':
+        return `WSL · ${option.id.replace(/^wsl:/, '')}`;
       default:
-        return id;
+        return option.id;
     }
   };
 
@@ -638,17 +636,17 @@ const TerminalSettings: React.FC = () => {
           value={localShell}
           onChange={(event) => {
             setLocalShell(event.target.value);
-            saveLocalShellOverride(event.target.value);
+            saveLocalShellProfile(event.target.value);
           }}
           style={settingsSelectStyle}
         >
           {localShellOptions.map((option) => (
             <option
               key={option.id}
-              value={option.program}
+              value={option.id}
               style={{ background: 'var(--chakra-colors-bg-panel)' }}
             >
-              {localShellLabel(option.id)}
+              {localShellLabel(option)}
             </option>
           ))}
         </select>

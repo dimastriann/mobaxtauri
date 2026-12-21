@@ -7,6 +7,8 @@ import { ask } from '@tauri-apps/plugin-dialog';
 import { useSessionStore } from '../store/useSessionStore';
 import { useTranslation } from '../store/useLocaleStore';
 import { BrandMark, BrandWordmark } from './Brand';
+import LocalTerminalMenu from './LocalTerminalMenu';
+import type { LocalShellOption } from '../utils/localShell';
 
 interface TitleBarProps {
   quickConnectRef: React.RefObject<HTMLInputElement | null>;
@@ -15,6 +17,9 @@ interface TitleBarProps {
   onQuickConnect: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onContextMenu: (e: React.MouseEvent) => void;
   suggestions?: string[];
+  onOpenLocalProfile: (profile: LocalShellOption) => void;
+  onCustomLocalShell: () => void;
+  onNewSession: () => void;
 }
 
 const TitleBar: React.FC<TitleBarProps> = ({
@@ -24,6 +29,9 @@ const TitleBar: React.FC<TitleBarProps> = ({
   onQuickConnect,
   onContextMenu,
   suggestions = [],
+  onOpenLocalProfile,
+  onCustomLocalShell,
+  onNewSession,
 }) => {
   const { t } = useTranslation();
   return (
@@ -59,6 +67,11 @@ const TitleBar: React.FC<TitleBarProps> = ({
       </HStack>
 
       <HStack gap={3}>
+        <LocalTerminalMenu
+          onOpenProfile={onOpenLocalProfile}
+          onCustomShell={onCustomLocalShell}
+          onNewSession={onNewSession}
+        />
         <Input
           ref={quickConnectRef}
           size="xs"
