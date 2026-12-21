@@ -26,6 +26,8 @@ import TabBar from './components/TabBar';
 import Sidebar from './components/Sidebar';
 import TitleBar from './components/TitleBar';
 import HealthBar from './components/HealthBar';
+import StatusBar from './components/StatusBar';
+import { useAppearancePrefsStore } from './store/useAppearancePrefsStore';
 import NewSessionModal from './components/NewSessionModal';
 import PromptModal from './components/PromptModal';
 import SettingsModal from './components/SettingsModal';
@@ -108,6 +110,7 @@ function App() {
   const addWorkspace = useSessionStore((state) => state.addWorkspace);
   const restoreWorkspace = useSessionStore((state) => state.restoreWorkspace);
 
+  const showStatusBar = useAppearancePrefsStore((state) => state.showStatusBar);
   const [sidebarTab, setSidebarTab] = useState<'sessions' | 'sftp' | 'snippets' | 'tunnels'>(
     'sessions',
   );
@@ -905,6 +908,19 @@ function App() {
           </Flex>
         </Flex>
       </Flex>
+
+      {showStatusBar && (
+        <StatusBar
+          paneCount={paneSessionIds.length}
+          viewName={
+            mainView === 'dashboard'
+              ? t('app.viewDashboard')
+              : mainView === 'terminals'
+                ? t('app.viewTerminals')
+                : t('files.title')
+          }
+        />
+      )}
 
       <NewSessionModal
         isOpen={isModalOpen}

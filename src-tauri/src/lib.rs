@@ -612,6 +612,22 @@ fn local_shell_options() -> Vec<local_shell::LocalShellOption> {
     local_shell::shell_options()
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RuntimeInfo {
+    webview_version: String,
+    app_version: String,
+}
+
+/// Runtime versions shown in the bottom status bar.
+#[tauri::command]
+fn runtime_info() -> RuntimeInfo {
+    RuntimeInfo {
+        webview_version: tauri::webview_version().unwrap_or_else(|_| "unknown".to_string()),
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+    }
+}
+
 /// Report from the launch before this one if it died before the UI mounted.
 #[tauri::command]
 fn startup_report(state: State<'_, StartupService>) -> Option<StartupReport> {
@@ -1883,6 +1899,7 @@ pub fn run() {
             local_shell_resize,
             local_shell_close,
             local_shell_options,
+            runtime_info,
             diagnostics_export_report,
             ssh_trust_host_key,
             known_hosts_list,

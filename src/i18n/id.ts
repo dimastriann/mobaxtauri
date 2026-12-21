@@ -283,6 +283,12 @@ export const id: Record<TranslationKey, string> = {
   'app.invalidQuickConnect': 'Format tidak valid. Gunakan pengguna@host atau pengguna@host:port',
   'app.closeConfirm': 'Sesi SSH masih terhubung. Menutup MobaXTauri akan memutusnya. Tetap tutup?',
   'app.close': 'Tutup',
+  'statusbar.noActive': 'Tidak ada sesi aktif',
+  'statusbar.panes': '{count} panel',
+  'statusbar.session': '{count} sesi',
+  'statusbar.sessions': '{count} sesi',
+  'statusbar.webview': 'WebView2 {version}',
+  'statusbar.health': 'CPU {cpu}% · RAM {ram}%',
   'startup.previousCrash':
     'Peluncuran sebelumnya berhenti saat memulai (fase "{phase}" pada {time}, v{version}).',
   'startup.dismiss': 'Tutup',
