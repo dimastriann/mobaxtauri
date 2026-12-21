@@ -35,7 +35,7 @@ In particular, upgrading from a 0.3.x release prompts once for saved credentials
 
 | Area | Current capability |
 | :--- | :--- |
-| SSH terminal | Multiple Xterm.js terminal tabs backed by asynchronous Rust SSH sessions, plus a local shell tab running the system shell in a PTY |
+| SSH terminal | Multiple Xterm.js terminal tabs backed by asynchronous Rust SSH sessions, plus local terminal profiles (PowerShell, cmd, Git Bash, WSL distributions, and the system shell) running in a PTY |
 | Authentication | Password, OpenSSH private-key, SSH agent, and keyboard-interactive/MFA (OTP) authentication |
 | SFTP | Dual-pane local/remote Files workspace with drag and drop, browse, filter, sortable columns (name/size/modified, remembered per pane), multi-select, upload, download, copy, rename, edit, create, delete, local file operations, one-way directory sync (push/pull with a dry-run preview), resume interrupted transfers, retry persisted failures, pause/resume/concurrency controls, and a global bandwidth limit |
 | SSH keys | Generate Ed25519/RSA keys, register existing keys, copy public keys, export keys, and deploy them to `authorized_keys` |
@@ -45,7 +45,7 @@ In particular, upgrading from a 0.3.x release prompts once for saved credentials
 | Host information | Linux-focused OS detection and CPU, memory, swap, and disk health display |
 | Reliability | Crash-aware startup beacon with a next-launch report, safe mode after repeated failures, webview data repair, rotated logs with panic capture, a one-click diagnostics report, an open-logs helper, and published SHA-256 checksums for release downloads |
 | Security | SSH host-key verification with trust prompt (TOFU), a trusted-hosts manager with export/import, saved passwords stored in a local Stronghold vault keyed by a per-install OS keychain key with an Argon2id fallback, manual/idle vault locking, and connection diagnostics with auth, timing, banner, and fingerprint details |
-| Interface | Responsive dashboard, dark/light themes, persistent background terminal views, keyboard/screen-reader improvements, and English/Bahasa Indonesia localization across the UI |
+| Interface | Responsive dashboard, three selectable app skins (Aurora, Graphite & Amber, Nord Frost) with system/light/dark modes, restyled session and settings dialogs with settings search, a bottom status bar with session and health info, terminal skin sync, persistent background terminal views, keyboard/screen-reader improvements, and English/Bahasa Indonesia localization across the UI |
 
 ## Architecture
 

@@ -114,6 +114,16 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Live keystrokes, resizes, snippet execution, output streaming, and shell-exit handling in the local tab
 - [x] Non-blocking PTY teardown that avoids the `ClosePseudoConsole` hang on Windows versions before 11 24H2
 
+## v0.19.0: Aurora appearance and local profiles
+
+- [x] Selectable Aurora, Graphite & Amber, and Nord Frost app skins with system, light, and dark modes
+- [x] Aurora-branded title bar, brand mark, and regenerated desktop icons
+- [x] Redesigned dashboard, settings dialog with settings search and skin previews, and New Session dialog
+- [x] Bottom status bar with active session, view, WebView version, health summary, and connected count
+- [x] Terminal skin that follows the selected app theme, with an opt-out setting
+- [x] Local Terminal profiles menu with detected shells, Git Bash, WSL distributions, and a custom shell command
+- [x] Remembered Local profile selection in Settings and in the default Local tab
+
 ## Later: broader workflows
 
 - [x] SSH agent support
