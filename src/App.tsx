@@ -907,6 +907,7 @@ function App() {
               );
             }}
             onConnectSession={handleConnectSession}
+            onNewSession={handleNewSession}
           />
         </Box>
 

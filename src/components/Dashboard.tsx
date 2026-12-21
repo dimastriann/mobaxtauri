@@ -1,130 +1,160 @@
 import React, { useState } from 'react';
-import { Flex, Box, Text, Grid, Input, Icon, Button, IconButton } from '@chakra-ui/react';
+import { Box, Button, Flex, Icon, Input, Text } from '@chakra-ui/react';
 import {
-  LuTerminal,
-  LuServer,
-  LuCode,
-  LuStar,
-  LuClock,
-  LuZap,
-  LuFolder,
   LuArrowLeft,
+  LuClock,
+  LuCode,
+  LuFolder,
+  LuLayoutGrid,
+  LuServer,
+  LuStar,
+  LuTerminal,
+  LuZap,
 } from 'react-icons/lu';
-import type { IconType } from 'react-icons';
-import { Session, Folder, sessionConfigId, useSessionStore } from '../store/useSessionStore';
+import { Session, sessionConfigId, useSessionStore } from '../store/useSessionStore';
 import OSIcon from './OSIcon';
 import { useTranslation } from '../store/useLocaleStore';
 
-interface SessionCardProps {
+interface SessionRowProps {
   session: Session;
   isConnected: boolean;
   onConnect: (session: Session) => void;
 }
 
-const SessionCard: React.FC<SessionCardProps> = ({ session, isConnected, onConnect }) => {
+const SessionRow: React.FC<SessionRowProps> = ({ session, isConnected, onConnect }) => {
   const { t } = useTranslation();
   const updateSession = useSessionStore((state) => state.updateSession);
+  const health = session.health;
+  const lastActive = session.lastActivity ?? session.health?.timestamp ?? null;
+  const tagStyle =
+    session.tag === 'prod'
+      ? { color: 'danger.fg', bg: 'danger.subtle' }
+      : session.tag === 'staging'
+        ? { color: 'warn.fg', bg: 'warn.subtle' }
+        : session.tag === 'dev'
+          ? { color: 'success.fg', bg: 'success.subtle' }
+          : null;
+
   return (
-    <Box
-      p={4}
-      bg="bg.surface"
-      borderRadius="xl"
+    <Flex
+      align="center"
+      gap="10px"
+      px="10px"
+      py="8px"
+      borderRadius="10px"
+      bg="bg.muted"
       border="1px solid"
-      borderColor="border.subtle"
-      transition="all 0.2s"
-      _hover={{
-        borderColor: 'brand.500',
-        transform: 'translateY(-2px)',
-        boxShadow: 'md',
-        cursor: 'pointer',
-      }}
+      borderColor={isConnected ? 'brand.500' : 'border.subtle'}
+      cursor="pointer"
+      transition="border-color 0.15s ease"
+      _hover={{ borderColor: 'brand.500' }}
       onClick={() => onConnect(session)}
-      position="relative"
-      overflow="hidden"
     >
-      <Flex justify="space-between" align="flex-start" mb={3}>
-        <Flex
-          w={10}
-          h={10}
-          borderRadius="lg"
-          bg="bg.muted"
-          align="center"
-          justify="center"
-          color={isConnected ? 'green.400' : 'fg.muted'}
-        >
-          <OSIcon os={session.os} boxSize={5} />
+      <Flex
+        w="30px"
+        h="30px"
+        borderRadius="8px"
+        align="center"
+        justify="center"
+        flexShrink={0}
+        bg={isConnected ? 'brand.subtle' : 'bg.emphasized'}
+        color={isConnected ? 'brand.500' : 'fg.muted'}
+        fontFamily="monospace"
+        fontSize="9px"
+        fontWeight={700}
+      >
+        <OSIcon os={session.type === 'ssh' ? session.os : 'local'} boxSize={4} />
+      </Flex>
+      <Box minW={0} flex={1}>
+        <Flex align="center" gap="6px" minW={0}>
+          <Text fontSize="12.5px" fontWeight={600} color="fg" truncate>
+            {session.name}
+          </Text>
+          {session.tag && tagStyle && (
+            <Box
+              px="5px"
+              py="1px"
+              borderRadius="full"
+              fontSize="8.5px"
+              fontWeight={700}
+              letterSpacing="0.05em"
+              textTransform="uppercase"
+              color={tagStyle.color}
+              bg={tagStyle.bg}
+              flexShrink={0}
+            >
+              {session.tag}
+            </Box>
+          )}
         </Flex>
-      </Flex>
-      <Text fontWeight="medium" fontSize="md" lineClamp={1} mb={1}>
-        {session.name}
-      </Text>
-      <Text fontSize="sm" color="fg.muted" lineClamp={1}>
-        {session.user}@{session.host}
-      </Text>
-      {session.notes?.trim() && (
-        <Text fontSize="xs" color="fg.subtle" lineClamp={2} mt={1} title={session.notes}>
-          {session.notes}
+        <Text fontSize="10.5px" color="fg.subtle" fontFamily="monospace" truncate>
+          {session.type === 'ssh'
+            ? `${session.user ?? ''}@${session.host ?? ''}:${session.port || 22}`
+            : t('terminal.localTerminal')}
         </Text>
-      )}
-
-      <Flex justify="space-between" align="center" mt={3}>
-        <Text fontSize="xs" color="fg.muted">
-          {t('dashboard.port')} {session.port}
-        </Text>
-        <Icon
-          as={LuStar}
-          boxSize={5}
-          color={session.isFavorite ? 'yellow.400' : 'border.subtle'}
-          cursor="pointer"
-          onClick={(e) => {
-            e.stopPropagation();
-            updateSession(session.id, { isFavorite: !session.isFavorite });
-          }}
-          _hover={{ color: 'yellow.400' }}
-        />
+        {session.notes?.trim() && (
+          <Text fontSize="10px" color="fg.muted" truncate title={session.notes}>
+            {session.notes}
+          </Text>
+        )}
+      </Box>
+      <Flex direction="column" align="flex-end" gap="2px" flexShrink={0}>
+        {isConnected && health ? (
+          <Flex align="center" gap="5px" fontSize="10px" fontWeight={600} color="fg.muted">
+            <Box
+              w="6px"
+              h="6px"
+              borderRadius="full"
+              bg={health.cpu >= 85 || health.ram >= 85 ? 'warn.fg' : 'success.fg'}
+            />
+            {t('statusbar.health', { cpu: Math.round(health.cpu), ram: Math.round(health.ram) })}
+          </Flex>
+        ) : (
+          <Text fontSize="10px" color="fg.subtle">
+            {isConnected ? t('dashboard.connected') : t('dashboard.offline')}
+          </Text>
+        )}
+        {lastActive && (
+          <Text fontSize="9.5px" color="fg.subtle">
+            {new Date(lastActive).toLocaleDateString()}
+          </Text>
+        )}
       </Flex>
-
-      {session.tag && (
-        <Box
-          position="absolute"
-          top="12px"
-          right="-24px"
-          bg={
-            session.tag === 'prod'
-              ? 'red.500'
-              : session.tag === 'staging'
-                ? 'orange.500'
-                : session.tag === 'dev'
-                  ? 'green.500'
-                  : 'gray.500'
-          }
-          color="white"
-          fontSize="9px"
-          fontWeight="bold"
-          textTransform="uppercase"
-          py={0.5}
-          w="90px"
-          textAlign="center"
-          transform="rotate(45deg)"
-          boxShadow="sm"
-        >
-          {session.tag}
-        </Box>
-      )}
-    </Box>
+      <Icon
+        as={LuStar}
+        boxSize="14px"
+        color={session.isFavorite ? 'yellow.fg' : 'fg.subtle'}
+        cursor="pointer"
+        flexShrink={0}
+        aria-label={t('tabs.bell')}
+        onClick={(event: React.MouseEvent) => {
+          event.stopPropagation();
+          updateSession(session.id, { isFavorite: !session.isFavorite });
+        }}
+        _hover={{ color: 'yellow.fg' }}
+      />
+      <Icon as={LuArrowLeft} boxSize="14px" color="brand.500" transform="rotate(180deg)" />
+    </Flex>
   );
 };
 
 interface DashboardProps {
   onQuickConnect: (str: string) => void;
   onConnectSession: (session: Session) => void;
+  onNewSession?: () => void;
 }
 
-export default function Dashboard({ onQuickConnect, onConnectSession }: DashboardProps) {
+export default function Dashboard({
+  onQuickConnect,
+  onConnectSession,
+  onNewSession,
+}: DashboardProps) {
   const { t } = useTranslation();
   const sessions = useSessionStore((state) => state.sessions);
   const snippets = useSessionStore((state) => state.snippets);
   const folders = useSessionStore((state) => state.folders);
+  const workspaces = useSessionStore((state) => state.workspaces);
+  const connectionHistory = useSessionStore((state) => state.connectionHistory);
 
   const [quickConnectStr, setQuickConnectStr] = useState('');
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
@@ -135,6 +165,7 @@ export default function Dashboard({ onQuickConnect, onConnectSession }: Dashboar
       return [];
     }
   });
+
   const submitQuickConnect = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
@@ -159,23 +190,61 @@ export default function Dashboard({ onQuickConnect, onConnectSession }: Dashboar
   const activeSessionsCount = connectedConfigIds.size;
   const sshSessions = sessions.filter((s) => s.type === 'ssh' && !s.ephemeral);
 
-  const prodCount = sshSessions.filter((s) => s.tag === 'prod').length;
-  const stagingCount = sshSessions.filter((s) => s.tag === 'staging').length;
-  const devCount = sshSessions.filter((s) => s.tag === 'dev').length;
-
-  // Sort by favorite first, then by lastActivity
   const recentSessions = [...sshSessions]
     .sort((a, b) => {
       if (a.isFavorite && !b.isFavorite) return -1;
       if (!a.isFavorite && b.isFavorite) return 1;
       return (b.lastActivity || 0) - (a.lastActivity || 0);
     })
-    .slice(0, 8); // Top 8
+    .slice(0, 6);
 
   const selectedFolder = folders.find((f) => f.id === selectedFolderId) ?? null;
   const folderSessions = selectedFolder
-    ? sessions.filter((s) => s.type === 'ssh' && !s.ephemeral && s.folderId === selectedFolder.id)
+    ? sshSessions.filter((s) => s.folderId === selectedFolder.id)
     : [];
+
+  const suggestionPool = quickHistory.length
+    ? quickHistory
+    : sshSessions
+        .filter((s) => s.user && s.host)
+        .slice(0, 4)
+        .map((s) => `${s.user}@${s.host}:${s.port || 22}`);
+  const suggestions = [...new Set(suggestionPool)].slice(0, 4);
+
+  const stats = [
+    {
+      key: 'hosts',
+      icon: LuServer,
+      value: sshSessions.length,
+      label: t('dashboard.totalHosts'),
+      hint: null as string | null,
+      hot: false,
+    },
+    {
+      key: 'active',
+      icon: LuZap,
+      value: activeSessionsCount,
+      label: t('dashboard.activeSessions'),
+      hint: t('dashboard.live'),
+      hot: true,
+    },
+    {
+      key: 'workspaces',
+      icon: LuLayoutGrid,
+      value: workspaces.length,
+      label: t('dashboard.savedWorkspaces'),
+      hint: null,
+      hot: false,
+    },
+    {
+      key: 'snippets',
+      icon: LuCode,
+      value: snippets.length,
+      label: t('dashboard.savedSnippets'),
+      hint: null,
+      hot: false,
+    },
+  ];
 
   return (
     <Flex
@@ -184,46 +253,74 @@ export default function Dashboard({ onQuickConnect, onConnectSession }: Dashboar
       minH={0}
       bg="bg.panel"
       color="fg"
-      p={{ base: 3, md: 4 }}
+      px={{ base: 4, md: '22px' }}
+      py="18px"
+      gap="14px"
       overflowY="auto"
       className="custom-scrollbar"
     >
       {/* Header */}
-      <Flex direction="column" mb={4}>
-        <Text
-          fontSize={{ base: '2xl', md: '3xl' }}
-          fontWeight="bold"
-          letterSpacing="tight"
-          style={{
-            backgroundImage: 'linear-gradient(to right, #60a5fa, #c084fc)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
-        >
-          {t('dashboard.welcome')}
-        </Text>
-        <Text color="fg.muted" fontSize="sm" mt={1}>
-          {t('dashboard.subtitle')}
-        </Text>
+      <Flex align="flex-end" gap="12px" flexShrink={0}>
+        <Box>
+          <Text fontSize="21px" fontWeight={700} letterSpacing="-0.015em" color="fg">
+            {t('dashboard.welcome')}
+          </Text>
+          <Text fontSize="12px" color="fg.muted" mt="3px">
+            {t('dashboard.subtitle')}
+          </Text>
+        </Box>
+        {onNewSession && (
+          <Button
+            size="sm"
+            colorPalette="brand"
+            ml="auto"
+            onClick={onNewSession}
+            boxShadow="0 8px 22px var(--app-accent-soft)"
+          >
+            ＋ {t('tabs.newSession')}
+          </Button>
+        )}
       </Flex>
 
-      {/* Quick Connect Widget */}
-      <Box
-        mb={3}
-        p={3}
-        bg="bg.surface"
-        borderRadius="xl"
-        border="1px solid"
-        borderColor="border.subtle"
-        boxShadow="sm"
-      >
-        <Flex align="center" mb={2}>
-          <Icon as={LuZap} color="yellow.400" boxSize={4} mr={2} />
-          <Text fontSize="sm" fontWeight="semibold">
+      {/* Quick Connect hero */}
+      <Box flexShrink={0}>
+        <Flex align="center" gap="7px" mb="7px">
+          <Icon as={LuZap} boxSize="12px" color="brand.500" />
+          <Text
+            fontSize="10px"
+            fontWeight={700}
+            letterSpacing="0.12em"
+            textTransform="uppercase"
+            color="fg.muted"
+          >
             {t('dashboard.quickConnect')}
           </Text>
         </Flex>
-        <Flex gap={2}>
+        <Flex
+          align="center"
+          gap="10px"
+          px="12px"
+          py="11px"
+          borderRadius="13px"
+          bg="bg.muted"
+          border="1px solid"
+          borderColor="brand.500"
+          boxShadow="0 0 0 4px var(--app-accent-soft)"
+        >
+          <Flex
+            w="38px"
+            h="38px"
+            borderRadius="10px"
+            align="center"
+            justify="center"
+            flexShrink={0}
+            bg="brand.subtle"
+            color="brand.500"
+            border="1px solid"
+            borderColor="brand.500"
+          >
+            <LuTerminal size={18} />
+          </Flex>
           <Input
             placeholder={t('dashboard.quickPlaceholder')}
             list="quick-connect-hosts"
@@ -233,9 +330,14 @@ export default function Dashboard({ onQuickConnect, onConnectSession }: Dashboar
             onChange={(e) => setQuickConnectStr(e.target.value)}
             onKeyDown={handleQuickConnect}
             flex={1}
-            borderRadius="md"
-            bg="bg.muted"
-            _focus={{ bg: 'bg.panel', borderColor: 'brand.500' }}
+            minW={0}
+            h="40px"
+            fontFamily="monospace"
+            fontSize="12px"
+            bg="bg.panel"
+            border="1px solid"
+            borderColor="border.subtle"
+            _focus={{ borderColor: 'brand.500', boxShadow: 'none' }}
           />
           <datalist id="quick-connect-hosts">
             {recentSessions.map((session) => (
@@ -248,308 +350,397 @@ export default function Dashboard({ onQuickConnect, onConnectSession }: Dashboar
           <Button
             colorPalette="brand"
             size="md"
-            px={5}
+            h="40px"
+            px="18px"
+            flexShrink={0}
             onClick={() => {
-              if (quickConnectStr.trim()) {
-                submitQuickConnect(quickConnectStr);
-              }
+              if (quickConnectStr.trim()) submitQuickConnect(quickConnectStr);
             }}
           >
             {t('dashboard.connect')}
           </Button>
         </Flex>
-        {quickHistory.length > 0 && (
-          <Flex gap={2} mt={2} flexWrap="wrap">
-            {quickHistory.slice(0, 5).map((entry) => (
-              <Button
-                key={entry}
-                size="xs"
-                variant="subtle"
-                onClick={() => setQuickConnectStr(entry)}
-              >
-                {entry}
-              </Button>
-            ))}
-            <Button
-              size="xs"
-              variant="ghost"
+        <Flex align="center" gap="6px" mt="7px" flexWrap="wrap">
+          <Text fontSize="10.5px" color="fg.subtle" fontWeight={600}>
+            {t('dashboard.suggestions')}:
+          </Text>
+          {suggestions.map((entry) => (
+            <Box
+              key={entry}
+              as="button"
+              px="8px"
+              py="2px"
+              borderRadius="full"
+              border="1px solid"
+              borderColor="border.subtle"
+              bg="bg.muted"
+              color="fg.muted"
+              fontFamily="monospace"
+              fontSize="10px"
+              cursor="pointer"
+              _hover={{ borderColor: 'brand.500', color: 'brand.500' }}
+              onClick={() => setQuickConnectStr(entry)}
+            >
+              {entry}
+            </Box>
+          ))}
+          {quickHistory.length > 0 && (
+            <Box
+              as="button"
+              ml="2px"
+              fontSize="10px"
+              color="fg.subtle"
+              cursor="pointer"
+              _hover={{ color: 'fg' }}
               onClick={() => {
                 setQuickHistory([]);
                 localStorage.removeItem('quick-connect-history');
               }}
             >
               {t('dashboard.clear')}
-            </Button>
-          </Flex>
-        )}
+            </Box>
+          )}
+        </Flex>
       </Box>
 
-      <Flex direction={{ base: 'column-reverse', '2xl': 'row' }} gap={5} align="flex-start">
-        {/* Left Column (Folders, Recent) */}
-        <Flex direction="column" flex={1} w="100%" gap={5}>
-          {/* Folders */}
-          <Box
-            p={4}
-            bg="bg.surface"
-            borderRadius="xl"
+      {/* Stats */}
+      <Flex gap="12px" flexShrink={0} wrap={{ base: 'wrap', md: 'nowrap' }}>
+        {stats.map((stat) => (
+          <Flex
+            key={stat.key}
+            align="center"
+            gap="11px"
+            px="13px"
+            py="11px"
+            borderRadius="12px"
+            bg="bg.muted"
             border="1px solid"
             borderColor="border.subtle"
+            flex={1}
+            minW={{ base: '150px', md: 0 }}
           >
-            <Flex justify="space-between" align="center" mb={4}>
-              <Text fontSize="lg" fontWeight="semibold">
-                {t('dashboard.folders', { count: folders.length })}
-              </Text>
-              <Icon as={LuFolder} color="fg.muted" boxSize={5} />
+            <Flex
+              w="34px"
+              h="34px"
+              borderRadius="9px"
+              align="center"
+              justify="center"
+              flexShrink={0}
+              bg={stat.hot ? 'brand.subtle' : 'bg.panel'}
+              color={stat.hot ? 'brand.500' : 'fg.muted'}
+              border="1px solid"
+              borderColor={stat.hot ? 'brand.500' : 'border.subtle'}
+            >
+              <Icon as={stat.icon} boxSize="16px" />
             </Flex>
-            <Grid templateColumns="repeat(auto-fill, minmax(180px, 1fr))" gap={4}>
-              {folders.map((f: Folder) => {
-                const count = sessions.filter((s) => s.folderId === f.id).length;
+            <Box minW={0}>
+              <Text fontSize="20px" fontWeight={700} lineHeight={1} letterSpacing="-0.02em">
+                {stat.value}
+              </Text>
+              <Text fontSize="10.5px" color="fg.muted" mt="4px" truncate>
+                {stat.label}
+              </Text>
+            </Box>
+            {stat.hint && (
+              <Text
+                ml="auto"
+                alignSelf="flex-start"
+                fontSize="9.5px"
+                fontWeight={700}
+                color="success.fg"
+                bg="success.subtle"
+                px="6px"
+                py="2px"
+                borderRadius="full"
+              >
+                {stat.hint}
+              </Text>
+            )}
+          </Flex>
+        ))}
+      </Flex>
+
+      {/* Folders + Recent / Folder detail */}
+      <Flex gap="14px" align="stretch" flex={{ base: 'none', md: 1 }} minH={0}>
+        {/* Folders */}
+        <Flex
+          direction="column"
+          flex="1.06"
+          minW={0}
+          p="13px"
+          borderRadius="13px"
+          bg="bg.muted"
+          border="1px solid"
+          borderColor="border.subtle"
+        >
+          <Flex align="center" justify="space-between" mb="10px">
+            <Text fontSize="12.5px" fontWeight={700} color="fg">
+              {t('dashboard.folders', { count: folders.length })}
+            </Text>
+            <Text fontSize="10.5px" color="fg.subtle">
+              {t('dashboard.hostTotal', { count: sshSessions.length })}
+            </Text>
+          </Flex>
+          {folders.length === 0 ? (
+            <Text color="fg.muted" fontSize="12px">
+              {t('dashboard.noFolders')}
+            </Text>
+          ) : (
+            <Box display="grid" gridTemplateColumns="repeat(2, minmax(0, 1fr))" gap="10px">
+              {folders.map((folder) => {
+                const members = sshSessions.filter((s) => s.folderId === folder.id);
+                const connected = members.filter((s) => s.status === 'connected').length;
+                const favorites = members.filter((s) => s.isFavorite).length;
+                const on = folder.id === selectedFolderId;
+                const dots = members.slice(0, 3);
+                const folderTag = members.find((s) => s.tag)?.tag;
+                const iconColor =
+                  folderTag === 'prod'
+                    ? 'danger.fg'
+                    : folderTag === 'staging'
+                      ? 'warn.fg'
+                      : folderTag === 'dev'
+                        ? 'success.fg'
+                        : 'brand.500';
+                const iconBg =
+                  folderTag === 'prod'
+                    ? 'danger.subtle'
+                    : folderTag === 'staging'
+                      ? 'warn.subtle'
+                      : folderTag === 'dev'
+                        ? 'success.subtle'
+                        : 'brand.subtle';
                 return (
-                  <Flex
-                    key={f.id}
-                    p={3}
-                    bg="bg.muted"
-                    borderRadius="lg"
+                  <Box
+                    key={folder.id}
+                    as="button"
+                    textAlign="left"
+                    display="flex"
+                    flexDirection="column"
+                    gap="7px"
+                    p="10px 11px"
+                    borderRadius="11px"
+                    bg={on ? 'brand.subtle' : 'bg.panel'}
                     border="1px solid"
-                    borderColor={f.id === selectedFolderId ? 'brand.500' : 'border.subtle'}
-                    align="center"
-                    _hover={{
-                      borderColor: 'brand.500',
-                      transform: 'translateY(-1px)',
-                      boxShadow: 'sm',
-                      cursor: 'pointer',
-                    }}
-                    transition="all 0.2s"
-                    onClick={() => setSelectedFolderId(f.id)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t('dashboard.showFolder', { name: f.name })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') setSelectedFolderId(f.id);
-                    }}
+                    borderColor={on ? 'brand.500' : 'border.subtle'}
+                    cursor="pointer"
+                    transition="border-color 0.15s ease"
+                    _hover={{ borderColor: 'brand.500' }}
+                    onClick={() => setSelectedFolderId(folder.id)}
+                    aria-label={t('dashboard.showFolder', { name: folder.name })}
                   >
-                    <Icon as={LuFolder} color="brand.500" mr={3} boxSize={5} />
-                    <Flex direction="column" flex={1} overflow="hidden">
-                      <Text fontWeight="medium" fontSize="sm" lineClamp={1}>
-                        {f.name}
-                      </Text>
-                      <Text fontSize="xs" color="fg.muted">
-                        {count === 1
-                          ? t('dashboard.host', { count })
-                          : t('dashboard.hosts', { count })}
-                      </Text>
+                    <Flex align="center" gap="8px" minW={0}>
+                      <Flex
+                        w="28px"
+                        h="28px"
+                        borderRadius="8px"
+                        align="center"
+                        justify="center"
+                        flexShrink={0}
+                        bg={iconBg}
+                        color={iconColor}
+                      >
+                        <Icon as={LuFolder} boxSize="14px" />
+                      </Flex>
+                      <Box minW={0}>
+                        <Text fontSize="12.5px" fontWeight={600} color="fg" truncate>
+                          {folder.name}
+                        </Text>
+                        <Text fontSize="10.5px" color="fg.muted" truncate>
+                          {members.length
+                            ? members
+                                .slice(0, 3)
+                                .map((s) => s.user ?? s.name)
+                                .join(' · ')
+                            : t('dashboard.noSessionsInFolder')}
+                        </Text>
+                      </Box>
                     </Flex>
-                  </Flex>
+                    <Flex align="center" gap="4px">
+                      {dots.map((session) => (
+                        <Box
+                          key={session.id}
+                          w="7px"
+                          h="7px"
+                          borderRadius="full"
+                          bg={
+                            session.status === 'connected'
+                              ? 'success.fg'
+                              : session.status === 'error'
+                                ? 'danger.fg'
+                                : 'fg.subtle'
+                          }
+                        />
+                      ))}
+                      <Text fontSize="10px" color="fg.subtle" ml="4px">
+                        {t('dashboard.folderSummary', {
+                          connected,
+                          idle: members.length - connected,
+                        })}
+                      </Text>
+                      <Flex ml="auto" align="center" gap="4px" fontSize="10.5px" color="fg.subtle">
+                        {favorites > 0 && (
+                          <Flex align="center" gap="2px" color="yellow.fg" fontWeight={600}>
+                            <LuStar size={10} /> {favorites}
+                          </Flex>
+                        )}
+                        <Text>
+                          {members.length === 1
+                            ? t('dashboard.host', { count: members.length })
+                            : t('dashboard.hosts', { count: members.length })}
+                        </Text>
+                      </Flex>
+                    </Flex>
+                  </Box>
                 );
               })}
-              {folders.length === 0 && (
-                <Text color="fg.muted" fontSize="sm">
-                  {t('dashboard.noFolders')}
-                </Text>
-              )}
-            </Grid>
-          </Box>
+            </Box>
+          )}
+        </Flex>
 
-          {/* Folder detail, or Recent & Favorites when no folder is selected */}
-          <Flex direction="column">
-            {selectedFolder ? (
-              <>
-                <Flex align="center" mb={4}>
-                  <IconButton
-                    aria-label={t('dashboard.backToFolders')}
-                    size="xs"
-                    variant="ghost"
-                    mr={2}
-                    onClick={() => setSelectedFolderId(null)}
-                  >
-                    <LuArrowLeft />
-                  </IconButton>
-                  <Icon as={LuFolder} color="brand.500" boxSize={5} mr={2} />
-                  <Text fontSize="xl" fontWeight="semibold" lineClamp={1}>
-                    {selectedFolder.name}
+        {/* Recent & Favorites / Folder detail */}
+        <Flex
+          direction="column"
+          flex="1"
+          minW={0}
+          p="13px"
+          borderRadius="13px"
+          bg="bg.muted"
+          border="1px solid"
+          borderColor="border.subtle"
+        >
+          {selectedFolder ? (
+            <>
+              <Flex align="center" gap="8px" mb="10px">
+                <Box
+                  as="button"
+                  display="grid"
+                  placeItems="center"
+                  w="24px"
+                  h="24px"
+                  borderRadius="6px"
+                  color="fg.muted"
+                  cursor="pointer"
+                  _hover={{ bg: 'bg.panel', color: 'fg' }}
+                  aria-label={t('dashboard.backToFolders')}
+                  onClick={() => setSelectedFolderId(null)}
+                >
+                  <LuArrowLeft size={14} />
+                </Box>
+                <Text fontSize="12.5px" fontWeight={700} color="fg" truncate>
+                  {selectedFolder.name}
+                </Text>
+                <Text fontSize="10.5px" color="fg.subtle">
+                  · {t('dashboard.hosts', { count: folderSessions.length })}
+                </Text>
+              </Flex>
+              {folderSessions.length === 0 ? (
+                <Flex
+                  align="center"
+                  justify="center"
+                  p="28px"
+                  border="1px dashed"
+                  borderColor="border.subtle"
+                  borderRadius="12px"
+                >
+                  <Text color="fg.muted" fontSize="12px">
+                    {t('dashboard.noSessionsInFolder')}
                   </Text>
                 </Flex>
-
-                {folderSessions.length === 0 ? (
-                  <Flex
-                    align="center"
-                    justify="center"
-                    p={10}
-                    border="1px dashed"
-                    borderColor="border.subtle"
-                    borderRadius="xl"
-                  >
-                    <Text color="fg.muted">{t('dashboard.noSessionsInFolder')}</Text>
-                  </Flex>
-                ) : (
-                  <Grid
-                    templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }}
-                    gap={4}
-                  >
-                    {folderSessions.map((session) => (
-                      <SessionCard
-                        key={session.id}
-                        session={session}
-                        isConnected={connectedConfigIds.has(session.id)}
-                        onConnect={onConnectSession}
-                      />
-                    ))}
-                  </Grid>
-                )}
-              </>
-            ) : (
-              <>
-                <Flex align="center" mb={4}>
-                  <Icon as={LuClock} color="fg.muted" boxSize={5} mr={2} />
-                  <Text fontSize="xl" fontWeight="semibold">
+              ) : (
+                <Flex direction="column" gap="8px">
+                  {folderSessions.map((session) => (
+                    <SessionRow
+                      key={session.id}
+                      session={session}
+                      isConnected={connectedConfigIds.has(sessionConfigId(session))}
+                      onConnect={onConnectSession}
+                    />
+                  ))}
+                </Flex>
+              )}
+            </>
+          ) : (
+            <>
+              <Flex align="center" justify="space-between" mb="10px">
+                <Flex align="center" gap="8px">
+                  <Icon as={LuClock} boxSize="14px" color="fg.subtle" />
+                  <Text fontSize="12.5px" fontWeight={700} color="fg">
                     {t('dashboard.recentFavorites')}
                   </Text>
                 </Flex>
-
-                {recentSessions.length === 0 ? (
-                  <Flex
-                    align="center"
-                    justify="center"
-                    p={10}
-                    border="1px dashed"
-                    borderColor="border.subtle"
-                    borderRadius="xl"
+                <Text fontSize="10.5px" color="fg.subtle">
+                  {t('dashboard.sessionCount', { count: recentSessions.length })}
+                </Text>
+              </Flex>
+              {recentSessions.length === 0 ? (
+                <Flex
+                  align="center"
+                  justify="center"
+                  p="28px"
+                  border="1px dashed"
+                  borderColor="border.subtle"
+                  borderRadius="12px"
+                >
+                  <Text color="fg.muted" fontSize="12px">
+                    {t('dashboard.noRecent')}
+                  </Text>
+                </Flex>
+              ) : (
+                <Flex direction="column" gap="8px">
+                  {recentSessions.map((session) => (
+                    <SessionRow
+                      key={session.id}
+                      session={session}
+                      isConnected={connectedConfigIds.has(sessionConfigId(session))}
+                      onConnect={onConnectSession}
+                    />
+                  ))}
+                </Flex>
+              )}
+              {connectionHistory.length > 0 && (
+                <>
+                  <Text
+                    fontSize="10px"
+                    fontWeight={700}
+                    letterSpacing="0.1em"
+                    textTransform="uppercase"
+                    color="fg.subtle"
+                    mt="12px"
+                    mb="5px"
                   >
-                    <Text color="fg.muted">{t('dashboard.noRecent')}</Text>
-                  </Flex>
-                ) : (
-                  <Grid
-                    templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }}
-                    gap={4}
-                  >
-                    {recentSessions.map((session) => (
-                      <SessionCard
-                        key={session.id}
-                        session={session}
-                        isConnected={connectedConfigIds.has(session.id)}
-                        onConnect={onConnectSession}
+                    {t('dashboard.recentConnections')}
+                  </Text>
+                  {connectionHistory.slice(0, 3).map((entry) => (
+                    <Flex
+                      key={entry.id}
+                      align="center"
+                      gap="8px"
+                      fontSize="10.5px"
+                      color="fg.muted"
+                      py="3px"
+                    >
+                      <Box
+                        w="6px"
+                        h="6px"
+                        borderRadius="full"
+                        flexShrink={0}
+                        bg={entry.status === 'connected' ? 'success.fg' : 'danger.fg'}
                       />
-                    ))}
-                  </Grid>
-                )}
-              </>
-            )}
-          </Flex>
+                      <Text flex={1} fontFamily="monospace" truncate>
+                        {entry.sessionName}
+                        {entry.host ? ` · ${entry.host}` : ''}
+                      </Text>
+                      <Text color="fg.subtle" flexShrink={0}>
+                        {new Date(entry.timestamp).toLocaleDateString()}
+                      </Text>
+                    </Flex>
+                  ))}
+                </>
+              )}
+            </>
+          )}
         </Flex>
-
-        {/* Right Column (Stats & Env) */}
-        <Flex direction="column" w={{ base: '100%', '2xl': '350px' }} gap={4}>
-          {/* Stats Grid */}
-          <Grid
-            templateColumns={{
-              base: '1fr',
-              md: 'repeat(3, 1fr)',
-              '2xl': '1fr',
-            }}
-            gap={4}
-          >
-            <StatCard
-              icon={LuServer}
-              title={t('dashboard.totalHosts')}
-              value={sshSessions.length.toString()}
-              color="blue"
-            />
-            <StatCard
-              icon={LuTerminal}
-              title={t('dashboard.activeSessions')}
-              value={activeSessionsCount.toString()}
-              color="green"
-            />
-            <StatCard
-              icon={LuCode}
-              title={t('dashboard.savedSnippets')}
-              value={snippets.length.toString()}
-              color="purple"
-            />
-          </Grid>
-
-          {/* Environments Grid */}
-          <Grid
-            templateColumns={{
-              base: '1fr',
-              md: 'repeat(3, 1fr)',
-              '2xl': '1fr',
-            }}
-            gap={4}
-          >
-            <StatCard
-              icon={LuServer}
-              title={t('dashboard.production')}
-              value={prodCount.toString()}
-              color="red"
-            />
-            <StatCard
-              icon={LuServer}
-              title={t('dashboard.staging')}
-              value={stagingCount.toString()}
-              color="orange"
-            />
-            <StatCard
-              icon={LuServer}
-              title={t('dashboard.development')}
-              value={devCount.toString()}
-              color="green"
-            />
-          </Grid>
-        </Flex>
-      </Flex>
-    </Flex>
-  );
-}
-
-function StatCard({
-  icon,
-  title,
-  value,
-  color,
-}: {
-  icon: IconType;
-  title: string;
-  value: string;
-  color: string;
-}) {
-  return (
-    <Flex
-      p={4}
-      bg="bg.surface"
-      borderRadius="xl"
-      border="1px solid"
-      borderColor="border.subtle"
-      align="center"
-    >
-      <Box position="relative" w={14} h={14} mr={4}>
-        <Flex
-          w="100%"
-          h="100%"
-          borderRadius="xl"
-          bg={`${color}.500`}
-          opacity={0.1}
-          position="absolute"
-        />
-        <Flex
-          w="100%"
-          h="100%"
-          borderRadius="xl"
-          align="center"
-          justify="center"
-          color={`${color}.500`}
-          position="absolute"
-        >
-          <Icon as={icon} boxSize={6} />
-        </Flex>
-      </Box>
-      <Flex direction="column">
-        <Text color="fg.muted" fontSize="sm" fontWeight="medium">
-          {title}
-        </Text>
-        <Text fontSize="2xl" fontWeight="bold">
-          {value}
-        </Text>
       </Flex>
     </Flex>
   );
