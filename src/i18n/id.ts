@@ -614,6 +614,18 @@ export const id: Record<TranslationKey, string> = {
   'session.allowKbi': 'Izinkan prompt keyboard-interactive (MFA)',
   'session.allowKbiHelper':
     'Berguna untuk OTP, 2FA, dan server yang tidak menerima autentikasi kata sandi biasa.',
+  'session.headerSubtitle': 'Atur profil koneksi tersimpan untuk host SSH jarak jauh.',
+  'session.sectionAuth': 'Autentikasi',
+  'session.sectionConnection': 'Koneksi & sesi',
+  'session.authPassword': 'Kata Sandi',
+  'session.authPasswordHint': 'Vault atau prompt',
+  'session.authKey': 'Kunci Privat',
+  'session.authKeyHint': 'File OpenSSH / PEM',
+  'session.authAgent': 'Agen SSH',
+  'session.authAgentHint': 'Kunci di agen aktif',
+  'session.savePasswordShort': 'Simpan kata sandi di vault',
+  'session.footerHint':
+    'Kata sandi disimpan di vault terenkripsi lokal hanya saat opsi simpan aktif.',
   'session.new': 'Sesi SSH Baru',
   'session.openNewConnection': 'Buka Koneksi Baru',
   'session.edit': 'Edit Sesi SSH',

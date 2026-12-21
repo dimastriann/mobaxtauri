@@ -618,6 +618,18 @@ export const en = {
   'session.allowKbi': 'Allow keyboard-interactive (MFA) prompts',
   'session.allowKbiHelper':
     'Useful for OTP, 2FA, and servers that do not accept plain password auth.',
+  'session.headerSubtitle': 'Configure a saved connection profile for a remote SSH host.',
+  'session.sectionAuth': 'Authentication',
+  'session.sectionConnection': 'Connection & session',
+  'session.authPassword': 'Password',
+  'session.authPasswordHint': 'Vault or prompt',
+  'session.authKey': 'Private Key',
+  'session.authKeyHint': 'OpenSSH / PEM file',
+  'session.authAgent': 'SSH Agent',
+  'session.authAgentHint': 'Keys in running agent',
+  'session.savePasswordShort': 'Save password in vault',
+  'session.footerHint':
+    'The password is stored in the local encrypted vault only when the save switch is on.',
   'session.new': 'New SSH Session',
   'session.openNewConnection': 'Open New Connection',
   'session.edit': 'Edit SSH Session',

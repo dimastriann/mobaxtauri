@@ -1,18 +1,10 @@
 import React, { useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Stack, Input, Textarea, Button, HStack, Text } from '@chakra-ui/react';
+import { Box, Flex, Input, Textarea, Button, HStack, Switch, Text } from '@chakra-ui/react';
+import { LuTerminal } from 'react-icons/lu';
 import { Session, useSessionStore } from '../store/useSessionStore';
 import { useCredentialStore, VAULT_MASTER_PASSWORD_REQUIRED } from '../store/useCredentialStore';
-import {
-  DialogRoot,
-  DialogContent,
-  DialogHeader,
-  DialogBody,
-  DialogFooter,
-  DialogTitle,
-  DialogCloseTrigger,
-} from './ui/dialog';
-import { Field } from './ui/field';
+import { DialogRoot, DialogContent, DialogBody, DialogTitle } from './ui/dialog';
 import PromptModal from './PromptModal';
 import { useTranslation } from '../store/useLocaleStore';
 
@@ -27,6 +19,167 @@ interface NewSessionModalProps {
   /** Pre-fills the form from this session but always creates a new one. */
   duplicateSource?: Session;
 }
+
+const dialogInputProps = {
+  size: 'sm',
+  h: '34px',
+  fontSize: '12px',
+  bg: 'bg.muted',
+  border: '1px solid',
+  borderColor: 'border.subtle',
+  borderRadius: '8px',
+  _focus: { borderColor: 'brand.500', boxShadow: '0 0 0 3px var(--app-accent-soft)' },
+} as const;
+
+const dialogSelectStyle: React.CSSProperties = {
+  width: '100%',
+  height: '34px',
+  backgroundColor: 'var(--chakra-colors-bg-muted)',
+  border: '1px solid var(--chakra-colors-border-subtle)',
+  borderRadius: '8px',
+  padding: '0 10px',
+  fontSize: '12px',
+  color: 'inherit',
+  outline: 'none',
+};
+
+const FormField: React.FC<{
+  label: string;
+  required?: boolean;
+  helper?: string;
+  flex?: number;
+  children: React.ReactNode;
+}> = ({ label, required, helper, flex, children }) => (
+  <Box as="label" display="flex" flexDirection="column" gap="4px" flex={flex} minW={0}>
+    <HStack gap="3px">
+      <Text fontSize="11px" fontWeight={600} color="fg.muted">
+        {label}
+      </Text>
+      {required && (
+        <Text fontSize="11px" color="brand.500">
+          *
+        </Text>
+      )}
+    </HStack>
+    {children}
+    {helper && (
+      <Text fontSize="10px" color="fg.subtle" lineHeight="1.4">
+        {helper}
+      </Text>
+    )}
+  </Box>
+);
+
+const SectionHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <Flex align="center" gap="8px" mt="2px">
+    <Text
+      fontSize="9.5px"
+      fontWeight={700}
+      letterSpacing="0.13em"
+      textTransform="uppercase"
+      color="fg.subtle"
+    >
+      {children}
+    </Text>
+    <Box flex="1" h="1px" bg="border.subtle" />
+  </Flex>
+);
+
+const AuthMethodCard: React.FC<{
+  active: boolean;
+  badge: string;
+  title: string;
+  subtitle: string;
+  onClick: () => void;
+}> = ({ active, badge, title, subtitle, onClick }) => (
+  <Box
+    as="button"
+    role="radio"
+    aria-checked={active}
+    display="flex"
+    alignItems="center"
+    gap="9px"
+    px="10px"
+    py="8px"
+    borderRadius="10px"
+    bg={active ? 'brand.subtle' : 'bg.muted'}
+    border="1px solid"
+    borderColor={active ? 'brand.500' : 'border.subtle'}
+    boxShadow={active ? '0 0 0 2px var(--app-accent-soft)' : undefined}
+    cursor="pointer"
+    textAlign="left"
+    onClick={(event) => {
+      event.preventDefault();
+      onClick();
+    }}
+  >
+    <Box
+      w="28px"
+      h="28px"
+      borderRadius="8px"
+      display="grid"
+      placeItems="center"
+      fontFamily="monospace"
+      fontSize="10px"
+      fontWeight={700}
+      flexShrink={0}
+      bg={active ? 'brand.subtle' : 'bg.panel'}
+      color={active ? 'brand.500' : 'fg.muted'}
+    >
+      {badge}
+    </Box>
+    <Box minW={0} flex={1}>
+      <Text fontSize="11.5px" fontWeight={600} color="fg" truncate>
+        {title}
+      </Text>
+      <Text fontSize="9.5px" color="fg.muted" mt="1px" truncate>
+        {subtitle}
+      </Text>
+    </Box>
+    <Box
+      w="14px"
+      h="14px"
+      borderRadius="full"
+      border="1.5px solid"
+      borderColor={active ? 'brand.500' : 'border.emphasized'}
+      bg={
+        active ? 'radial-gradient(circle, var(--app-accent) 0 42%, transparent 46%)' : 'transparent'
+      }
+      flexShrink={0}
+    />
+  </Box>
+);
+
+const ToggleRow: React.FC<{
+  label: string;
+  desc?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}> = ({ label, desc, checked, onChange }) => (
+  <Flex align="center" gap="10px">
+    <Box flex={1} minW={0}>
+      <Text fontSize="11.5px" fontWeight={500} color="fg">
+        {label}
+      </Text>
+      {desc && (
+        <Text fontSize="10px" color="fg.muted" mt="1px" lineHeight="1.4">
+          {desc}
+        </Text>
+      )}
+    </Box>
+    <Switch.Root
+      checked={checked}
+      onCheckedChange={(event) => onChange(event.checked)}
+      colorPalette="blue"
+      size="sm"
+    >
+      <Switch.HiddenInput />
+      <Switch.Control>
+        <Switch.Thumb />
+      </Switch.Control>
+    </Switch.Root>
+  </Flex>
+);
 
 const NewSessionModal: React.FC<NewSessionModalProps> = ({
   isOpen,
@@ -235,366 +388,483 @@ const NewSessionModal: React.FC<NewSessionModalProps> = ({
     void submitForm(values.password, pending.sessionId);
   };
 
+  const authMethod: 'password' | 'key' | 'agent' = useAgent
+    ? 'agent'
+    : usePrivateKey
+      ? 'key'
+      : 'password';
+  const setAuthMethod = (method: 'password' | 'key' | 'agent') => {
+    setUseAgent(method === 'agent');
+    setUsePrivateKey(method === 'key');
+  };
+  const title = duplicateSource
+    ? t('session.duplicate')
+    : editingSession
+      ? t('session.edit')
+      : t('session.new');
+  const submitLabel = duplicateSource
+    ? t('session.create')
+    : editingSession
+      ? t('session.saveChanges')
+      : t('session.connect');
+  const tagOptions = [
+    { key: 'none', value: undefined, label: t('session.tag.none'), dot: 'fg.subtle' },
+    { key: 'prod', value: 'prod' as const, label: t('session.tag.prod'), dot: 'danger.fg' },
+    { key: 'staging', value: 'staging' as const, label: t('session.tag.staging'), dot: 'warn.fg' },
+    { key: 'dev', value: 'dev' as const, label: t('session.tag.dev'), dot: 'success.fg' },
+  ];
+
   return (
     <DialogRoot
       open={isOpen}
       onOpenChange={(e) => !e.open && onClose()}
-      size="sm"
+      size="cover"
       placement="center"
     >
-      <DialogContent bg="bg.panel" borderColor="border.subtle">
-        <DialogHeader>
-          <DialogTitle color="fg.default">
-            {duplicateSource
-              ? t('session.duplicate')
-              : editingSession
-                ? t('session.edit')
-                : t('session.new')}
-          </DialogTitle>
-        </DialogHeader>
+      <DialogContent
+        bg="bg.panel"
+        borderColor="border.subtle"
+        w="764px"
+        maxW="calc(100vw - 32px)"
+        maxH="calc(100vh - 28px)"
+        p={0}
+        overflow="hidden"
+        borderRadius="16px"
+        boxShadow="0 40px 120px rgba(0, 0, 0, 0.55)"
+      >
+        <DialogBody
+          p={0}
+          display="flex"
+          flexDirection="column"
+          maxH="calc(100vh - 28px)"
+          overflow="hidden"
+        >
+          <form
+            id="session-form"
+            onSubmit={handleSubmit}
+            style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
+          >
+            <button
+              type="submit"
+              aria-hidden="true"
+              tabIndex={-1}
+              style={{
+                position: 'absolute',
+                width: 1,
+                height: 1,
+                opacity: 0,
+                pointerEvents: 'none',
+              }}
+            />
+            {/* Header */}
+            <Flex
+              align="center"
+              gap="12px"
+              px="20px"
+              py="15px"
+              borderBottom="1px solid"
+              borderColor="border.subtle"
+              flexShrink={0}
+            >
+              <Flex
+                w="40px"
+                h="40px"
+                borderRadius="11px"
+                align="center"
+                justify="center"
+                flexShrink={0}
+                bg="brand.subtle"
+                color="brand.500"
+                border="1px solid"
+                borderColor="brand.500"
+              >
+                <LuTerminal size={19} />
+              </Flex>
+              <Box minW={0}>
+                <DialogTitle
+                  fontSize="17px"
+                  fontWeight={700}
+                  letterSpacing="-0.01em"
+                  color="fg"
+                  lineHeight="1.2"
+                >
+                  {title}
+                </DialogTitle>
+                <Text fontSize="11.5px" color="fg.muted" mt="2px" truncate>
+                  {t('session.headerSubtitle')}
+                </Text>
+              </Box>
+              <Box
+                as="button"
+                ml="auto"
+                w="28px"
+                h="28px"
+                borderRadius="8px"
+                display="grid"
+                placeItems="center"
+                color="fg.muted"
+                bg="bg.muted"
+                border="1px solid"
+                borderColor="border.subtle"
+                fontSize="15px"
+                cursor="pointer"
+                aria-label={t('common.close')}
+                _hover={{ color: 'fg', borderColor: 'border.emphasized' }}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onClose();
+                }}
+              >
+                ×
+              </Box>
+            </Flex>
 
-        <DialogBody pb={6}>
-          <form id="session-form" onSubmit={handleSubmit}>
-            <Stack gap={4}>
+            {/* Body */}
+            <Box
+              px="20px"
+              py="13px"
+              display="flex"
+              flexDirection="column"
+              gap="10px"
+              overflowY="auto"
+              className="custom-scrollbar"
+              flex={1}
+              minH={0}
+            >
               {saveError && (
-                <Text fontSize="12px" color="red.fg" bg="red.subtle" p={2} borderRadius="md">
+                <Text fontSize="12px" color="danger.fg" bg="danger.subtle" p={2} borderRadius="md">
                   {saveError}
                 </Text>
               )}
-              <Field label={t('session.name')}>
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t('session.namePlaceholder')}
-                  size="sm"
-                />
-              </Field>
 
-              <Field label={t('session.folder')}>
-                <select
-                  value={folderId || ''}
-                  onChange={(e) => setFolderId(e.target.value || null)}
-                  style={{
-                    width: '100%',
-                    height: '32px',
-                    backgroundColor: 'transparent',
-                    border: '1px solid',
-                    borderColor: 'var(--chakra-colors-border-subtle)',
-                    borderRadius: '4px',
-                    padding: '0 8px',
-                    fontSize: '14px',
-                    color: 'inherit',
-                    outline: 'none',
-                  }}
-                >
-                  <option value="" style={{ background: 'var(--chakra-colors-bg-panel)' }}>
-                    {t('session.uncategorized')}
-                  </option>
-                  {folders.map((f) => (
-                    <option
-                      key={f.id}
-                      value={f.id}
-                      style={{ background: 'var(--chakra-colors-bg-panel)' }}
-                    >
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label={t('session.tag')}>
-                <select
-                  value={tag || ''}
-                  onChange={(e) => setTag((e.target.value as Session['tag']) || undefined)}
-                  style={{
-                    width: '100%',
-                    height: '32px',
-                    backgroundColor: 'transparent',
-                    border: '1px solid',
-                    borderColor: 'var(--chakra-colors-border-subtle)',
-                    borderRadius: '4px',
-                    padding: '0 8px',
-                    fontSize: '14px',
-                    color: 'inherit',
-                    outline: 'none',
-                  }}
-                >
-                  <option value="" style={{ background: 'var(--chakra-colors-bg-panel)' }}>
-                    {t('session.tag.none')}
-                  </option>
-                  <option
-                    value="prod"
-                    style={{
-                      background: 'var(--chakra-colors-bg-panel)',
-                      color: 'var(--chakra-colors-red-400)',
-                    }}
-                  >
-                    {t('session.tag.prod')}
-                  </option>
-                  <option
-                    value="staging"
-                    style={{
-                      background: 'var(--chakra-colors-bg-panel)',
-                      color: 'var(--chakra-colors-orange-400)',
-                    }}
-                  >
-                    {t('session.tag.staging')}
-                  </option>
-                  <option
-                    value="dev"
-                    style={{
-                      background: 'var(--chakra-colors-bg-panel)',
-                      color: 'var(--chakra-colors-green-400)',
-                    }}
-                  >
-                    {t('session.tag.dev')}
-                  </option>
-                </select>
-              </Field>
-
-              <Field label={t('session.host')} required>
-                <Input
-                  value={host}
-                  onChange={(e) => setHost(e.target.value)}
-                  placeholder={t('session.hostPlaceholder')}
-                  size="sm"
-                  required
-                />
-              </Field>
-
-              <HStack gap={4} align="flex-start">
-                <Field label={t('session.username')} flex={1} required>
+              <Box display="grid" gridTemplateColumns="1.15fr 1fr" gap="10px">
+                <FormField label={t('session.name')}>
                   <Input
-                    value={user}
-                    onChange={(e) => setUser(e.target.value)}
-                    placeholder="root"
-                    size="sm"
+                    {...dialogInputProps}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t('session.namePlaceholder')}
+                  />
+                </FormField>
+                <FormField label={t('session.folder')}>
+                  <select
+                    value={folderId || ''}
+                    onChange={(e) => setFolderId(e.target.value || null)}
+                    style={dialogSelectStyle}
+                  >
+                    <option value="" style={{ background: 'var(--chakra-colors-bg-panel)' }}>
+                      {t('session.uncategorized')}
+                    </option>
+                    {folders.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ background: 'var(--chakra-colors-bg-panel)' }}
+                      >
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </Box>
+
+              <Box display="grid" gridTemplateColumns="1fr 94px" gap="10px">
+                <FormField label={t('session.host')} required>
+                  <Input
+                    {...dialogInputProps}
+                    value={host}
+                    onChange={(e) => setHost(e.target.value)}
+                    placeholder={t('session.hostPlaceholder')}
+                    fontFamily="monospace"
                     required
                   />
-                </Field>
-                <Field label={t('session.port')} w="80px" required>
+                </FormField>
+                <FormField label={t('session.port')} required>
                   <Input
+                    {...dialogInputProps}
                     type="number"
                     value={port}
                     onChange={(e) => setPort(parseInt(e.target.value))}
-                    size="sm"
+                    fontFamily="monospace"
                     required
                   />
-                </Field>
-              </HStack>
+                </FormField>
+              </Box>
 
-              <Field label={t('session.jump')}>
-                <select
-                  aria-label={t('session.jumpAria')}
-                  value={jumpSessionId ?? ''}
-                  onChange={(event) => setJumpSessionId(event.target.value || null)}
-                  style={{
-                    width: '100%',
-                    height: '32px',
-                    backgroundColor: 'transparent',
-                    border: '1px solid',
-                    borderColor: 'var(--chakra-colors-border-subtle)',
-                    borderRadius: '4px',
-                    padding: '0 8px',
-                    fontSize: '14px',
-                    color: 'inherit',
-                    outline: 'none',
-                  }}
-                >
-                  <option value="" style={{ background: 'var(--chakra-colors-bg-panel)' }}>
-                    {t('session.jumpDirect')}
-                  </option>
-                  {jumpCandidates.map((candidate) => (
-                    <option
-                      key={candidate.id}
-                      value={candidate.id}
-                      style={{ background: 'var(--chakra-colors-bg-panel)' }}
-                    >
-                      {candidate.name} ({candidate.user}@{candidate.host})
-                    </option>
-                  ))}
-                </select>
-                <Text fontSize="11px" color="fg.muted" mt={1}>
-                  {t('session.jumpHelper')}
-                </Text>
-              </Field>
-
-              <HStack gap={2} mt={2}>
-                <input
-                  type="checkbox"
-                  id="use-ssh-agent"
-                  checked={useAgent}
-                  onChange={(e) => setUseAgent(e.target.checked)}
-                />
-                <label htmlFor="use-ssh-agent" style={{ fontSize: '14px', cursor: 'pointer' }}>
-                  {t('session.useAgent')}
-                </label>
-              </HStack>
-
-              {useAgent ? (
-                <Text fontSize="12px" color="fg.muted" pl={6}>
-                  {t('session.agentHelper')}
-                </Text>
-              ) : (
-                <>
-                  <HStack gap={2} mt={2}>
-                    <input
-                      type="checkbox"
-                      id="use-private-key"
-                      checked={usePrivateKey}
-                      onChange={(e) => setUsePrivateKey(e.target.checked)}
-                    />
-                    <label
-                      htmlFor="use-private-key"
-                      style={{ fontSize: '14px', cursor: 'pointer' }}
-                    >
-                      {t('session.useKey')}
-                    </label>
+              <Box display="grid" gridTemplateColumns="1fr 1fr" gap="10px">
+                <FormField label={t('session.username')} required>
+                  <Input
+                    {...dialogInputProps}
+                    value={user}
+                    onChange={(e) => setUser(e.target.value)}
+                    placeholder="root"
+                    required
+                  />
+                </FormField>
+                <Box display="flex" flexDirection="column" gap="4px" minW={0}>
+                  <Text fontSize="11px" fontWeight={600} color="fg.muted">
+                    {t('session.tag')}
+                  </Text>
+                  <HStack
+                    gap="6px"
+                    h="34px"
+                    align="center"
+                    role="radiogroup"
+                    aria-label={t('session.tag')}
+                  >
+                    {tagOptions.map((option) => {
+                      const on = (tag ?? undefined) === option.value;
+                      return (
+                        <Box
+                          key={option.key}
+                          as="button"
+                          role="radio"
+                          aria-checked={on}
+                          display="flex"
+                          alignItems="center"
+                          gap="6px"
+                          h="26px"
+                          px="10px"
+                          borderRadius="full"
+                          border="1px solid"
+                          borderColor={on ? 'brand.500' : 'border.subtle'}
+                          bg={on ? 'brand.subtle' : 'bg.muted'}
+                          color={on ? 'brand.500' : 'fg.muted'}
+                          fontSize="11px"
+                          fontWeight={on ? 600 : 400}
+                          cursor="pointer"
+                          whiteSpace="nowrap"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            setTag(option.value);
+                          }}
+                        >
+                          <Box w="6px" h="6px" borderRadius="full" bg={option.dot} />
+                          {option.label}
+                        </Box>
+                      );
+                    })}
                   </HStack>
+                </Box>
+              </Box>
 
-                  {usePrivateKey ? (
-                    <Field label={t('session.keyPath')} required>
-                      <HStack w="full">
-                        <Input
-                          value={privateKeyPath}
-                          onChange={(e) => setPrivateKeyPath(e.target.value)}
-                          placeholder="/path/to/id_rsa"
-                          size="sm"
-                          flex={1}
-                          required
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={async () => {
-                            const selected = await open({
-                              multiple: false,
-                              directory: false,
-                            });
-                            if (selected && typeof selected === 'string') {
-                              setPrivateKeyPath(selected);
-                            }
-                          }}
-                        >
-                          {t('session.browse')}
-                        </Button>
-                      </HStack>
-                    </Field>
-                  ) : (
-                    <Stack gap={2}>
-                      <Field
-                        label={t('session.password')}
-                        helperText={
-                          editingSession?.savePassword
-                            ? t('session.passwordKeep')
-                            : t('session.passwordEmpty')
-                        }
-                      >
-                        <Input
-                          type="password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          size="sm"
-                        />
-                      </Field>
-                      <HStack gap={2} mt={1}>
-                        <input
-                          type="checkbox"
-                          id="save-password"
-                          checked={savePassword}
-                          onChange={(e) => setSavePassword(e.target.checked)}
-                        />
-                        <label
-                          htmlFor="save-password"
-                          style={{
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                            color: 'var(--chakra-colors-fg-muted)',
-                          }}
-                        >
-                          {t('session.savePassword')}
-                        </label>
-                      </HStack>
-                    </Stack>
-                  )}
-                </>
+              <SectionHeading>{t('session.sectionAuth')}</SectionHeading>
+              <Box
+                display="grid"
+                gridTemplateColumns="repeat(3, minmax(0, 1fr))"
+                gap="8px"
+                role="radiogroup"
+                aria-label={t('session.sectionAuth')}
+              >
+                <AuthMethodCard
+                  active={authMethod === 'password'}
+                  badge="••"
+                  title={t('session.authPassword')}
+                  subtitle={t('session.authPasswordHint')}
+                  onClick={() => setAuthMethod('password')}
+                />
+                <AuthMethodCard
+                  active={authMethod === 'key'}
+                  badge="KEY"
+                  title={t('session.authKey')}
+                  subtitle={t('session.authKeyHint')}
+                  onClick={() => setAuthMethod('key')}
+                />
+                <AuthMethodCard
+                  active={authMethod === 'agent'}
+                  badge="AG"
+                  title={t('session.authAgent')}
+                  subtitle={t('session.authAgentHint')}
+                  onClick={() => setAuthMethod('agent')}
+                />
+              </Box>
+
+              {authMethod === 'password' && (
+                <Flex gap="10px" align="flex-end">
+                  <FormField
+                    label={t('session.password')}
+                    helper={
+                      editingSession?.savePassword
+                        ? t('session.passwordKeep')
+                        : t('session.passwordEmpty')
+                    }
+                    flex={1}
+                  >
+                    <Input
+                      {...dialogInputProps}
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </FormField>
+                  <Flex
+                    h="34px"
+                    px="10px"
+                    align="center"
+                    gap="9px"
+                    borderRadius="8px"
+                    bg="bg.muted"
+                    border="1px solid"
+                    borderColor="border.subtle"
+                    flexShrink={0}
+                  >
+                    <Text fontSize="11.5px" color="fg" whiteSpace="nowrap">
+                      {t('session.savePasswordShort')}
+                    </Text>
+                    <Switch.Root
+                      checked={savePassword}
+                      onCheckedChange={(event) => setSavePassword(event.checked)}
+                      colorPalette="blue"
+                      size="sm"
+                    >
+                      <Switch.HiddenInput />
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch.Root>
+                  </Flex>
+                </Flex>
               )}
 
-              <HStack gap={2} mt={2}>
-                <input
-                  type="checkbox"
-                  id="allow-keyboard-interactive"
-                  checked={allowKeyboardInteractive}
-                  onChange={(event) => setAllowKeyboardInteractive(event.target.checked)}
-                />
-                <label
-                  htmlFor="allow-keyboard-interactive"
-                  style={{ fontSize: '14px', cursor: 'pointer' }}
-                >
-                  {t('session.allowKbi')}
-                </label>
-              </HStack>
-              <Text fontSize="12px" color="fg.muted" pl={6}>
-                {t('session.allowKbiHelper')}
-              </Text>
+              {authMethod === 'key' && (
+                <FormField label={t('session.keyPath')} required>
+                  <HStack gap="8px">
+                    <Input
+                      {...dialogInputProps}
+                      value={privateKeyPath}
+                      onChange={(e) => setPrivateKeyPath(e.target.value)}
+                      placeholder="/path/to/id_rsa"
+                      flex={1}
+                      fontFamily="monospace"
+                      required
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      h="34px"
+                      variant="outline"
+                      flexShrink={0}
+                      onClick={async () => {
+                        const selected = await open({
+                          multiple: false,
+                          directory: false,
+                        });
+                        if (selected && typeof selected === 'string') {
+                          setPrivateKeyPath(selected);
+                        }
+                      }}
+                    >
+                      {t('session.browse')}
+                    </Button>
+                  </HStack>
+                </FormField>
+              )}
 
-              <HStack gap={2} mt={2}>
-                <input
-                  type="checkbox"
-                  id="log-session-output"
-                  checked={logOutput}
-                  onChange={(event) => setLogOutput(event.target.checked)}
-                />
-                <label htmlFor="log-session-output" style={{ fontSize: '14px', cursor: 'pointer' }}>
-                  {t('session.logOutput')}
-                </label>
-              </HStack>
-              <Text fontSize="12px" color="fg.muted" pl={6}>
-                {t('session.logOutputHelper')}
-              </Text>
+              {authMethod === 'agent' && (
+                <Text fontSize="11px" color="fg.muted">
+                  {t('session.agentHelper')}
+                </Text>
+              )}
 
-              <Field label={t('session.startup')} helperText={t('session.startupHelper')}>
-                <Input
-                  value={startupCommand}
-                  onChange={(e) => setStartupCommand(e.target.value)}
-                  placeholder={t('session.startupPlaceholder')}
-                  size="sm"
-                  fontFamily="monospace"
-                />
-              </Field>
+              <ToggleRow
+                label={t('session.allowKbi')}
+                desc={t('session.allowKbiHelper')}
+                checked={allowKeyboardInteractive}
+                onChange={setAllowKeyboardInteractive}
+              />
 
-              <Field label={t('session.notes')} helperText={t('session.notesHelper')}>
+              <SectionHeading>{t('session.sectionConnection')}</SectionHeading>
+              <Box display="grid" gridTemplateColumns="1fr 1fr" gap="10px">
+                <FormField label={t('session.jump')}>
+                  <select
+                    aria-label={t('session.jumpAria')}
+                    value={jumpSessionId ?? ''}
+                    onChange={(event) => setJumpSessionId(event.target.value || null)}
+                    style={dialogSelectStyle}
+                  >
+                    <option value="" style={{ background: 'var(--chakra-colors-bg-panel)' }}>
+                      {t('session.jumpDirect')}
+                    </option>
+                    {jumpCandidates.map((candidate) => (
+                      <option
+                        key={candidate.id}
+                        value={candidate.id}
+                        style={{ background: 'var(--chakra-colors-bg-panel)' }}
+                      >
+                        {candidate.name} ({candidate.user}@{candidate.host})
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label={t('session.startup')}>
+                  <Input
+                    {...dialogInputProps}
+                    value={startupCommand}
+                    onChange={(e) => setStartupCommand(e.target.value)}
+                    placeholder={t('session.startupPlaceholder')}
+                    fontFamily="monospace"
+                  />
+                </FormField>
+              </Box>
+
+              <ToggleRow
+                label={t('session.logOutput')}
+                desc={t('session.logOutputHelper')}
+                checked={logOutput}
+                onChange={setLogOutput}
+              />
+
+              <FormField label={t('session.notes')}>
                 <Textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={t('session.notesPlaceholder')}
                   size="sm"
                   rows={2}
+                  minH="46px"
+                  fontSize="12px"
+                  bg="bg.muted"
+                  border="1px solid"
+                  borderColor="border.subtle"
+                  borderRadius="8px"
+                  _focus={{
+                    borderColor: 'brand.500',
+                    boxShadow: '0 0 0 3px var(--app-accent-soft)',
+                  }}
                 />
-              </Field>
-            </Stack>
+              </FormField>
+            </Box>
+
+            {/* Footer */}
+            <Flex
+              align="center"
+              gap="10px"
+              px="20px"
+              py="12px"
+              borderTop="1px solid"
+              borderColor="border.subtle"
+              flexShrink={0}
+            >
+              <Text fontSize="10.5px" color="fg.subtle" maxW="360px" lineHeight="1.4">
+                {t('session.footerHint')}
+              </Text>
+              <HStack ml="auto" gap="8px" flexShrink={0}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={onClose}
+                  disabled={isConnecting}
+                >
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" colorPalette="brand" size="sm" loading={isConnecting}>
+                  {submitLabel}
+                </Button>
+              </HStack>
+            </Flex>
           </form>
         </DialogBody>
-
-        <DialogFooter>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={isConnecting}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="submit"
-            form="session-form"
-            colorPalette="blue"
-            size="sm"
-            loading={isConnecting}
-          >
-            {duplicateSource
-              ? t('session.create')
-              : editingSession
-                ? t('session.saveChanges')
-                : t('session.connect')}
-          </Button>
-        </DialogFooter>
-        <DialogCloseTrigger />
       </DialogContent>
 
       <PromptModal
