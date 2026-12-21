@@ -19,6 +19,104 @@
   box-sizing: border-box;
 }
 
+/* App skin variables: dark values by default, light values on the light class.
+   utils/appThemes.ts writes --app-d-* and --app-l-* on the root element. */
+:root {
+  --app-panel: var(--app-d-panel);
+  --app-surface: var(--app-d-surface);
+  --app-muted: var(--app-d-muted);
+  --app-emphasized: var(--app-d-emphasized);
+  --app-border: var(--app-d-border);
+  --app-border-strong: var(--app-d-border-strong);
+  --app-fg: var(--app-d-fg);
+  --app-fg-muted: var(--app-d-fg-muted);
+  --app-fg-subtle: var(--app-d-fg-subtle);
+  --app-accent: var(--app-d-accent);
+  --app-accent-2: var(--app-d-accent-2);
+  --app-accent-strong: var(--app-d-accent-strong);
+  --app-accent-soft: var(--app-d-accent-soft);
+  --app-accent-muted: var(--app-d-accent-muted);
+  --app-accent-emphasized: var(--app-d-accent-emphasized);
+  --app-accent-contrast: var(--app-d-accent-contrast);
+  --app-warn-fg: var(--app-d-warn-fg);
+  --app-warn-soft: var(--app-d-warn-soft);
+  --app-warn-muted: var(--app-d-warn-muted);
+  --app-warn-400: var(--app-d-warn-400);
+  --app-warn-500: var(--app-d-warn-500);
+  --app-warn-600: var(--app-d-warn-600);
+  --app-warn-contrast: var(--app-d-warn-contrast);
+  --app-danger-fg: var(--app-d-danger-fg);
+  --app-danger-soft: var(--app-d-danger-soft);
+  --app-danger-muted: var(--app-d-danger-muted);
+  --app-danger-400: var(--app-d-danger-400);
+  --app-danger-500: var(--app-d-danger-500);
+  --app-danger-600: var(--app-d-danger-600);
+  --app-danger-contrast: var(--app-d-danger-contrast);
+  --app-danger-pink: var(--app-d-danger-pink);
+  --app-success-fg: var(--app-d-success-fg);
+  --app-success-soft: var(--app-d-success-soft);
+  --app-success-muted: var(--app-d-success-muted);
+  --app-success-400: var(--app-d-success-400);
+  --app-success-500: var(--app-d-success-500);
+  --app-success-contrast: var(--app-d-success-contrast);
+  --app-info-fg: var(--app-d-info-fg);
+  --app-purple-fg: var(--app-d-purple-fg);
+  --app-purple-soft: var(--app-d-purple-soft);
+  --app-purple-muted: var(--app-d-purple-muted);
+  --app-purple-400: var(--app-d-purple-400);
+  --app-purple-500: var(--app-d-purple-500);
+  --app-purple-contrast: var(--app-d-purple-contrast);
+  --app-selection: var(--app-d-selection);
+}
+
+:root.light {
+  --app-panel: var(--app-l-panel);
+  --app-surface: var(--app-l-surface);
+  --app-muted: var(--app-l-muted);
+  --app-emphasized: var(--app-l-emphasized);
+  --app-border: var(--app-l-border);
+  --app-border-strong: var(--app-l-border-strong);
+  --app-fg: var(--app-l-fg);
+  --app-fg-muted: var(--app-l-fg-muted);
+  --app-fg-subtle: var(--app-l-fg-subtle);
+  --app-accent: var(--app-l-accent);
+  --app-accent-2: var(--app-l-accent-2);
+  --app-accent-strong: var(--app-l-accent-strong);
+  --app-accent-soft: var(--app-l-accent-soft);
+  --app-accent-muted: var(--app-l-accent-muted);
+  --app-accent-emphasized: var(--app-l-accent-emphasized);
+  --app-accent-contrast: var(--app-l-accent-contrast);
+  --app-warn-fg: var(--app-l-warn-fg);
+  --app-warn-soft: var(--app-l-warn-soft);
+  --app-warn-muted: var(--app-l-warn-muted);
+  --app-warn-400: var(--app-l-warn-400);
+  --app-warn-500: var(--app-l-warn-500);
+  --app-warn-600: var(--app-l-warn-600);
+  --app-warn-contrast: var(--app-l-warn-contrast);
+  --app-danger-fg: var(--app-l-danger-fg);
+  --app-danger-soft: var(--app-l-danger-soft);
+  --app-danger-muted: var(--app-l-danger-muted);
+  --app-danger-400: var(--app-l-danger-400);
+  --app-danger-500: var(--app-l-danger-500);
+  --app-danger-600: var(--app-l-danger-600);
+  --app-danger-contrast: var(--app-l-danger-contrast);
+  --app-danger-pink: var(--app-l-danger-pink);
+  --app-success-fg: var(--app-l-success-fg);
+  --app-success-soft: var(--app-l-success-soft);
+  --app-success-muted: var(--app-l-success-muted);
+  --app-success-400: var(--app-l-success-400);
+  --app-success-500: var(--app-l-success-500);
+  --app-success-contrast: var(--app-l-success-contrast);
+  --app-info-fg: var(--app-l-info-fg);
+  --app-purple-fg: var(--app-l-purple-fg);
+  --app-purple-soft: var(--app-l-purple-soft);
+  --app-purple-muted: var(--app-l-purple-muted);
+  --app-purple-400: var(--app-l-purple-400);
+  --app-purple-500: var(--app-l-purple-500);
+  --app-purple-contrast: var(--app-l-purple-contrast);
+  --app-selection: var(--app-l-selection);
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -109,6 +207,21 @@ svg {
 
 /* ── Selection styling ────────────────────────────────────── */
 ::selection {
-  background: rgba(56, 189, 248, 0.25);
+  background: var(--app-selection);
   color: inherit;
+}
+
+/* Interface density: compact scales the shell down without changing layout code. */
+:root[data-density='compact'] body {
+  zoom: 0.9;
+}
+
+/* Reduce motion: neutralize animations and transitions. */
+:root[data-reduce-motion='true'] *,
+:root[data-reduce-motion='true'] *::before,
+:root[data-reduce-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }

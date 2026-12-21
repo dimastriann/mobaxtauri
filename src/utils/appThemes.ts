@@ -1,0 +1,390 @@
+/**
+ * Selectable app skins. Each skin ships paired dark and light palettes that
+ * are written to CSS variables on the root element; Chakra semantic and
+ * palette tokens resolve through those variables.
+ */
+
+export type AppThemeId = 'aurora' | 'graphite-amber' | 'nord-frost';
+export type AppThemeMode = 'light' | 'dark';
+
+type Palette = Record<string, string>;
+
+export interface AppThemeDefinition {
+  id: AppThemeId;
+  name: string;
+  description: string;
+  /** Representative swatches for the settings preview card. */
+  swatches: [string, string, string, string];
+  dark: Palette;
+  light: Palette;
+}
+
+export const APP_THEMES: AppThemeDefinition[] = [
+  {
+    id: 'aurora',
+    name: 'Aurora',
+    description: 'Deep navy, mint-to-periwinkle accents, soft glow',
+    swatches: ['#0F1524', '#2DD4BF', '#818CF8', '#E8EDF6'],
+    dark: {
+      panel: '#0F1524',
+      surface: '#0B111D',
+      muted: '#151E32',
+      emphasized: '#1B2742',
+      border: 'rgba(148, 163, 184, 0.14)',
+      'border-strong': 'rgba(148, 163, 184, 0.24)',
+      fg: '#E8EDF6',
+      'fg-muted': '#94A3B8',
+      'fg-subtle': '#61708A',
+      accent: '#2DD4BF',
+      'accent-2': '#818CF8',
+      'accent-strong': '#5EEAD4',
+      'accent-soft': 'rgba(45, 212, 191, 0.10)',
+      'accent-muted': 'rgba(45, 212, 191, 0.20)',
+      'accent-emphasized': 'rgba(45, 212, 191, 0.30)',
+      'accent-contrast': '#04201D',
+      'warn-fg': '#FBBF24',
+      'warn-soft': 'rgba(251, 191, 36, 0.12)',
+      'warn-muted': 'rgba(251, 191, 36, 0.22)',
+      'warn-400': '#FCD34D',
+      'warn-500': '#FBBF24',
+      'warn-600': '#F59E0B',
+      'warn-contrast': '#211300',
+      'danger-fg': '#FB7185',
+      'danger-soft': 'rgba(251, 113, 133, 0.12)',
+      'danger-muted': 'rgba(251, 113, 133, 0.22)',
+      'danger-400': '#FB7185',
+      'danger-500': '#F43F5E',
+      'danger-600': '#E11D48',
+      'danger-contrast': '#FFFFFF',
+      'danger-pink': '#F472B6',
+      'success-fg': '#34D399',
+      'success-soft': 'rgba(52, 211, 153, 0.14)',
+      'success-muted': 'rgba(52, 211, 153, 0.22)',
+      'success-400': '#34D399',
+      'success-500': '#10B981',
+      'success-contrast': '#04201D',
+      'info-fg': '#7DD3FC',
+      'purple-fg': '#A78BFA',
+      'purple-soft': 'rgba(167, 139, 250, 0.14)',
+      'purple-muted': 'rgba(167, 139, 250, 0.24)',
+      'purple-400': '#A78BFA',
+      'purple-500': '#8B5CF6',
+      'purple-contrast': '#FFFFFF',
+      selection: 'rgba(45, 212, 191, 0.25)',
+    },
+    light: {
+      panel: '#FFFFFF',
+      surface: '#F6F9FC',
+      muted: '#EEF3F8',
+      emphasized: '#E2EAF2',
+      border: 'rgba(15, 23, 42, 0.10)',
+      'border-strong': 'rgba(15, 23, 42, 0.18)',
+      fg: '#0F172A',
+      'fg-muted': '#5A6B82',
+      'fg-subtle': '#8A9BB0',
+      accent: '#0D9488',
+      'accent-2': '#6366F1',
+      'accent-strong': '#0F766E',
+      'accent-soft': 'rgba(13, 148, 136, 0.08)',
+      'accent-muted': 'rgba(13, 148, 136, 0.16)',
+      'accent-emphasized': 'rgba(13, 148, 136, 0.26)',
+      'accent-contrast': '#FFFFFF',
+      'warn-fg': '#B45309',
+      'warn-soft': 'rgba(180, 83, 9, 0.09)',
+      'warn-muted': 'rgba(180, 83, 9, 0.18)',
+      'warn-400': '#D97706',
+      'warn-500': '#D97706',
+      'warn-600': '#B45309',
+      'warn-contrast': '#FFFFFF',
+      'danger-fg': '#BE123C',
+      'danger-soft': 'rgba(190, 18, 60, 0.08)',
+      'danger-muted': 'rgba(190, 18, 60, 0.16)',
+      'danger-400': '#E11D48',
+      'danger-500': '#BE123C',
+      'danger-600': '#9F1239',
+      'danger-contrast': '#FFFFFF',
+      'danger-pink': '#DB2777',
+      'success-fg': '#047857',
+      'success-soft': 'rgba(4, 120, 87, 0.09)',
+      'success-muted': 'rgba(4, 120, 87, 0.18)',
+      'success-400': '#10B981',
+      'success-500': '#059669',
+      'success-contrast': '#FFFFFF',
+      'info-fg': '#0369A1',
+      'purple-fg': '#6D28D9',
+      'purple-soft': 'rgba(109, 40, 217, 0.08)',
+      'purple-muted': 'rgba(109, 40, 217, 0.16)',
+      'purple-400': '#8B5CF6',
+      'purple-500': '#7C3AED',
+      'purple-contrast': '#FFFFFF',
+      selection: 'rgba(13, 148, 136, 0.22)',
+    },
+  },
+  {
+    id: 'graphite-amber',
+    name: 'Graphite & Amber',
+    description: 'Neutral charcoal, amber signal, teal counterpoint',
+    swatches: ['#17191C', '#F59E0B', '#2DD4BF', '#ECEDEE'],
+    dark: {
+      panel: '#17191C',
+      surface: '#121417',
+      muted: '#1F2227',
+      emphasized: '#272B31',
+      border: 'rgba(255, 255, 255, 0.08)',
+      'border-strong': 'rgba(255, 255, 255, 0.16)',
+      fg: '#ECEDEE',
+      'fg-muted': '#9BA1A9',
+      'fg-subtle': '#666D76',
+      accent: '#F59E0B',
+      'accent-2': '#F59E0B',
+      'accent-strong': '#FBBF24',
+      'accent-soft': 'rgba(245, 158, 11, 0.10)',
+      'accent-muted': 'rgba(245, 158, 11, 0.20)',
+      'accent-emphasized': 'rgba(245, 158, 11, 0.30)',
+      'accent-contrast': '#211300',
+      'warn-fg': '#FBBF24',
+      'warn-soft': 'rgba(251, 191, 36, 0.12)',
+      'warn-muted': 'rgba(251, 191, 36, 0.22)',
+      'warn-400': '#FCD34D',
+      'warn-500': '#F59E0B',
+      'warn-600': '#D97706',
+      'warn-contrast': '#211300',
+      'danger-fg': '#F87171',
+      'danger-soft': 'rgba(248, 113, 113, 0.12)',
+      'danger-muted': 'rgba(248, 113, 113, 0.22)',
+      'danger-400': '#F87171',
+      'danger-500': '#EF4444',
+      'danger-600': '#DC2626',
+      'danger-contrast': '#FFFFFF',
+      'danger-pink': '#F472B6',
+      'success-fg': '#34D399',
+      'success-soft': 'rgba(52, 211, 153, 0.14)',
+      'success-muted': 'rgba(52, 211, 153, 0.22)',
+      'success-400': '#34D399',
+      'success-500': '#10B981',
+      'success-contrast': '#04201D',
+      'info-fg': '#5EEAD4',
+      'purple-fg': '#A78BFA',
+      'purple-soft': 'rgba(167, 139, 250, 0.14)',
+      'purple-muted': 'rgba(167, 139, 250, 0.24)',
+      'purple-400': '#A78BFA',
+      'purple-500': '#8B5CF6',
+      'purple-contrast': '#FFFFFF',
+      selection: 'rgba(245, 158, 11, 0.28)',
+    },
+    light: {
+      panel: '#FFFFFF',
+      surface: '#F6F6F4',
+      muted: '#F0EFEC',
+      emphasized: '#E6E4DF',
+      border: 'rgba(24, 24, 27, 0.10)',
+      'border-strong': 'rgba(24, 24, 27, 0.18)',
+      fg: '#1C1917',
+      'fg-muted': '#57534E',
+      'fg-subtle': '#8A857D',
+      accent: '#B45309',
+      'accent-2': '#B45309',
+      'accent-strong': '#C2710C',
+      'accent-soft': 'rgba(180, 83, 9, 0.08)',
+      'accent-muted': 'rgba(180, 83, 9, 0.16)',
+      'accent-emphasized': 'rgba(180, 83, 9, 0.26)',
+      'accent-contrast': '#FFFFFF',
+      'warn-fg': '#B45309',
+      'warn-soft': 'rgba(180, 83, 9, 0.09)',
+      'warn-muted': 'rgba(180, 83, 9, 0.18)',
+      'warn-400': '#D97706',
+      'warn-500': '#D97706',
+      'warn-600': '#B45309',
+      'warn-contrast': '#FFFFFF',
+      'danger-fg': '#B91C1C',
+      'danger-soft': 'rgba(185, 28, 28, 0.08)',
+      'danger-muted': 'rgba(185, 28, 28, 0.16)',
+      'danger-400': '#DC2626',
+      'danger-500': '#B91C1C',
+      'danger-600': '#991B1B',
+      'danger-contrast': '#FFFFFF',
+      'danger-pink': '#BE185D',
+      'success-fg': '#047857',
+      'success-soft': 'rgba(4, 120, 87, 0.09)',
+      'success-muted': 'rgba(4, 120, 87, 0.18)',
+      'success-400': '#10B981',
+      'success-500': '#059669',
+      'success-contrast': '#FFFFFF',
+      'info-fg': '#0F766E',
+      'purple-fg': '#6D28D9',
+      'purple-soft': 'rgba(109, 40, 217, 0.08)',
+      'purple-muted': 'rgba(109, 40, 217, 0.16)',
+      'purple-400': '#8B5CF6',
+      'purple-500': '#7C3AED',
+      'purple-contrast': '#FFFFFF',
+      selection: 'rgba(180, 83, 9, 0.22)',
+    },
+  },
+  {
+    id: 'nord-frost',
+    name: 'Nord Frost',
+    description: 'Polar slate, frost blue and lavender, zero glow',
+    swatches: ['#101A2B', '#88C0D0', '#B48EAD', '#E6EEF8'],
+    dark: {
+      panel: '#101A2B',
+      surface: '#0C1522',
+      muted: '#16243A',
+      emphasized: '#1D304C',
+      border: '#22344F',
+      'border-strong': '#2F496C',
+      fg: '#E6EEF8',
+      'fg-muted': '#9DB0C8',
+      'fg-subtle': '#66799A',
+      accent: '#88C0D0',
+      'accent-2': '#88C0D0',
+      'accent-strong': '#A9D2DE',
+      'accent-soft': 'rgba(136, 192, 208, 0.10)',
+      'accent-muted': 'rgba(136, 192, 208, 0.20)',
+      'accent-emphasized': 'rgba(136, 192, 208, 0.30)',
+      'accent-contrast': '#08202A',
+      'warn-fg': '#EBCB8B',
+      'warn-soft': 'rgba(235, 203, 139, 0.12)',
+      'warn-muted': 'rgba(235, 203, 139, 0.22)',
+      'warn-400': '#EBCB8B',
+      'warn-500': '#D8B36A',
+      'warn-600': '#C29A4F',
+      'warn-contrast': '#2A1F0A',
+      'danger-fg': '#D98A92',
+      'danger-soft': 'rgba(191, 97, 106, 0.16)',
+      'danger-muted': 'rgba(191, 97, 106, 0.26)',
+      'danger-400': '#D98A92',
+      'danger-500': '#BF616A',
+      'danger-600': '#A54F58',
+      'danger-contrast': '#FFFFFF',
+      'danger-pink': '#CB8FA9',
+      'success-fg': '#A3BE8C',
+      'success-soft': 'rgba(163, 190, 140, 0.14)',
+      'success-muted': 'rgba(163, 190, 140, 0.24)',
+      'success-400': '#A3BE8C',
+      'success-500': '#8FAF76',
+      'success-contrast': '#0F1F0A',
+      'info-fg': '#88C0D0',
+      'purple-fg': '#B48EAD',
+      'purple-soft': 'rgba(180, 142, 173, 0.16)',
+      'purple-muted': 'rgba(180, 142, 173, 0.26)',
+      'purple-400': '#B48EAD',
+      'purple-500': '#9C7595',
+      'purple-contrast': '#FFFFFF',
+      selection: 'rgba(136, 192, 208, 0.25)',
+    },
+    light: {
+      panel: '#FFFFFF',
+      surface: '#F4F7FB',
+      muted: '#EAF0F6',
+      emphasized: '#DCE6F1',
+      border: '#D5E0EC',
+      'border-strong': '#B9CADC',
+      fg: '#102033',
+      'fg-muted': '#556B84',
+      'fg-subtle': '#8296AD',
+      accent: '#3E7C8E',
+      'accent-2': '#3E7C8E',
+      'accent-strong': '#2F6676',
+      'accent-soft': 'rgba(62, 124, 142, 0.09)',
+      'accent-muted': 'rgba(62, 124, 142, 0.17)',
+      'accent-emphasized': 'rgba(62, 124, 142, 0.27)',
+      'accent-contrast': '#FFFFFF',
+      'warn-fg': '#9A6417',
+      'warn-soft': 'rgba(154, 100, 23, 0.09)',
+      'warn-muted': 'rgba(154, 100, 23, 0.18)',
+      'warn-400': '#C78A3B',
+      'warn-500': '#B7791F',
+      'warn-600': '#9A6417',
+      'warn-contrast': '#FFFFFF',
+      'danger-fg': '#A34C56',
+      'danger-soft': 'rgba(163, 76, 86, 0.09)',
+      'danger-muted': 'rgba(163, 76, 86, 0.18)',
+      'danger-400': '#C26A74',
+      'danger-500': '#B34A54',
+      'danger-600': '#963C46',
+      'danger-contrast': '#FFFFFF',
+      'danger-pink': '#9C5A7C',
+      'success-fg': '#4E7C3A',
+      'success-soft': 'rgba(78, 124, 58, 0.09)',
+      'success-muted': 'rgba(78, 124, 58, 0.18)',
+      'success-400': '#7FA86A',
+      'success-500': '#5F8C4A',
+      'success-contrast': '#FFFFFF',
+      'info-fg': '#2F6F82',
+      'purple-fg': '#8A5F84',
+      'purple-soft': 'rgba(138, 95, 132, 0.09)',
+      'purple-muted': 'rgba(138, 95, 132, 0.18)',
+      'purple-400': '#A678A0',
+      'purple-500': '#8A5F84',
+      'purple-contrast': '#FFFFFF',
+      selection: 'rgba(62, 124, 142, 0.22)',
+    },
+  },
+];
+
+export const DEFAULT_APP_THEME: AppThemeId = 'aurora';
+export const APP_THEME_STORAGE_KEY = 'app-theme';
+
+export function isAppThemeId(value: unknown): value is AppThemeId {
+  return APP_THEMES.some((theme) => theme.id === value);
+}
+
+export function getAppTheme(id: string): AppThemeDefinition {
+  return APP_THEMES.find((theme) => theme.id === id) ?? APP_THEMES[0];
+}
+
+export function loadStoredAppTheme(): AppThemeId {
+  try {
+    const stored = localStorage.getItem(APP_THEME_STORAGE_KEY);
+    return isAppThemeId(stored) ? stored : DEFAULT_APP_THEME;
+  } catch {
+    return DEFAULT_APP_THEME;
+  }
+}
+
+const cssVarName = (mode: AppThemeMode, key: string): string => `--app-${mode[0]}-${key}`;
+
+/** Write both the light and dark palettes of a skin to the root element. */
+export function applyAppTheme(id: AppThemeId): AppThemeDefinition {
+  const theme = getAppTheme(id);
+  const root = document.documentElement;
+  for (const [key, value] of Object.entries(theme.dark)) {
+    root.style.setProperty(cssVarName('dark', key), value);
+  }
+  for (const [key, value] of Object.entries(theme.light)) {
+    root.style.setProperty(cssVarName('light', key), value);
+  }
+  root.setAttribute('data-app-theme', theme.id);
+  return theme;
+}
+
+/** Terminal palette for the "sync terminal skin with app theme" option. */
+export function appSkinTerminalTheme(id: AppThemeId, mode: AppThemeMode) {
+  const palette = getAppTheme(id)[mode];
+  const accent = palette.accent;
+  const strong = palette['accent-strong'];
+  return {
+    background: mode === 'dark' ? palette.surface : palette.panel,
+    foreground: palette.fg,
+    cursor: accent,
+    cursorAccent: palette.panel,
+    selectionBackground: palette.selection,
+    selectionInactiveBackground: palette.selection,
+    black: palette.panel,
+    brightBlack: palette['fg-subtle'],
+    red: palette['danger-400'],
+    brightRed: palette['danger-fg'],
+    green: palette['success-400'],
+    brightGreen: palette['success-fg'],
+    yellow: palette['warn-400'],
+    brightYellow: palette['warn-fg'],
+    blue: accent,
+    brightBlue: strong,
+    magenta: palette['purple-400'],
+    brightMagenta: palette['purple-fg'],
+    cyan: palette['info-fg'],
+    brightCyan: palette['info-fg'],
+    white: palette.fg,
+    brightWhite: palette.fg,
+  };
+}
