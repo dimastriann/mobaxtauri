@@ -1,11 +1,12 @@
 import React from 'react';
-import { Box, HStack, Icon, Text, Input, IconButton } from '@chakra-ui/react';
+import { Box, HStack, Icon, Input, IconButton } from '@chakra-ui/react';
 import { Tooltip } from './ui/tooltip';
-import { LuTerminal, LuMonitor } from 'react-icons/lu';
+import { LuMonitor } from 'react-icons/lu';
 import { ColorModeButton } from './ui/color-mode';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { useSessionStore } from '../store/useSessionStore';
 import { useTranslation } from '../store/useLocaleStore';
+import { BrandMark, BrandWordmark } from './Brand';
 
 interface TitleBarProps {
   quickConnectRef: React.RefObject<HTMLInputElement | null>;
@@ -27,9 +28,9 @@ const TitleBar: React.FC<TitleBarProps> = ({
   const { t } = useTranslation();
   return (
     <Box
-      h="38px"
-      minH="38px"
-      bg="bg.muted"
+      h="46px"
+      minH="46px"
+      bg="bg.surface"
       borderBottom="1px solid"
       borderColor="border.subtle"
       px={4}
@@ -37,24 +38,24 @@ const TitleBar: React.FC<TitleBarProps> = ({
       alignItems="center"
       justifyContent="space-between"
     >
-      <HStack gap={2}>
+      <HStack gap={2.5}>
+        <BrandMark size={26} />
+        <BrandWordmark fontSize="14px" />
         <Box
-          display="flex"
-          alignItems="center"
-          justifyContent="center"
-          w="22px"
-          h="22px"
-          borderRadius="4px"
-          bg="blue.subtle"
+          as="span"
+          fontSize="10px"
+          fontWeight={600}
+          color="fg.muted"
+          bg="bg.muted"
+          border="1px solid"
+          borderColor="border.subtle"
+          borderRadius="999px"
+          px="7px"
+          py="1px"
+          lineHeight="1.5"
         >
-          <Icon as={LuTerminal} boxSize="12px" color="blue.fg" />
-        </Box>
-        <Text fontSize="12px" fontWeight="700" letterSpacing="0.08em" color="fg.muted">
-          MOBAXTAURI
-        </Text>
-        <Text fontSize="10px" color="fg.subtle" ml={1}>
           v{__APP_VERSION__}
-        </Text>
+        </Box>
       </HStack>
 
       <HStack gap={3}>
