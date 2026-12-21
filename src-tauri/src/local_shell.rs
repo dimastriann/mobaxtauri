@@ -19,13 +19,16 @@ pub struct ShellSpec {
     pub args: Vec<String>,
 }
 
-/// A selectable local shell for the settings drop-down. An empty `program`
-/// means automatic detection.
+/// A selectable local shell profile. The automatic option has id `auto` and
+/// an empty program; its args select the detected default.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalShellOption {
     pub id: String,
+    /// `auto` | `pwsh` | `powershell` | `cmd` | `git-bash` | `wsl` | `unix`
+    pub kind: String,
     pub program: String,
+    pub args: Vec<String>,
 }
 
 fn shell_default_args(program: &str) -> Vec<String> {
@@ -41,24 +44,134 @@ fn shell_default_args(program: &str) -> Vec<String> {
     }
 }
 
-/// Detected shells the user can pick as the default local terminal. The
-/// first entry is always the automatic option.
-pub fn shell_options() -> Vec<LocalShellOption> {
-    let mut options = vec![LocalShellOption {
+fn auto_option() -> LocalShellOption {
+    LocalShellOption {
         id: "auto".to_string(),
+        kind: "auto".to_string(),
         program: String::new(),
-    }];
+        args: Vec::new(),
+    }
+}
+
+#[cfg(windows)]
+fn find_program(name: &str, extra_paths: &[&str]) -> Option<String> {
+    if let Some(path) = find_in_path(name) {
+        return Some(path.to_string_lossy().into_owned());
+    }
+    extra_paths
+        .iter()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+#[cfg(windows)]
+fn git_bash_path() -> Option<String> {
+    let mut candidates: Vec<PathBuf> = vec![
+        PathBuf::from(r"C:\Program Files\Git\bin\bash.exe"),
+        PathBuf::from(r"C:\Program Files (x86)\Git\bin\bash.exe"),
+    ];
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        candidates.push(
+            PathBuf::from(local)
+                .join("Programs")
+                .join("Git")
+                .join("bin")
+                .join("bash.exe"),
+        );
+    }
+    candidates
+        .into_iter()
+        .find(|path| path.is_file())
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+/// `wsl.exe -l -q` writes UTF-16LE lines on Windows; also accept UTF-8 so the
+/// parser stays testable and survives output format changes.
+pub fn parse_wsl_distributions(bytes: &[u8]) -> Vec<String> {
+    let looks_utf16 = bytes.iter().skip(1).step_by(2).any(|byte| *byte == 0);
+    let text = if looks_utf16 {
+        let units: Vec<u16> = bytes
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
+        String::from_utf16_lossy(&units)
+    } else {
+        String::from_utf8_lossy(bytes).into_owned()
+    };
+    let mut seen = std::collections::HashSet::new();
+    text.lines()
+        .map(|line| line.trim().trim_matches('\0').trim())
+        .filter(|line| !line.is_empty())
+        .filter(|line| seen.insert(line.to_ascii_lowercase()))
+        .map(str::to_string)
+        .collect()
+}
+
+#[cfg(windows)]
+fn wsl_distributions(wsl_path: &str) -> Vec<String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    std::process::Command::new(wsl_path)
+        .args(["-l", "-q"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| parse_wsl_distributions(&output.stdout))
+        .unwrap_or_default()
+}
+
+/// Detected shell profiles the local terminal can launch. The first entry is
+/// always the automatic option.
+pub fn shell_profiles() -> Vec<LocalShellOption> {
+    let mut options = vec![auto_option()];
     #[cfg(windows)]
     {
-        for (id, program) in [
-            ("pwsh", "pwsh.exe"),
-            ("powershell", "powershell.exe"),
-            ("cmd", "cmd.exe"),
-        ] {
-            if id == "cmd" || find_in_path(program).is_some() {
+        if let Some(program) =
+            find_program("pwsh.exe", &[r"C:\Program Files\PowerShell\7\pwsh.exe"])
+        {
+            options.push(LocalShellOption {
+                id: "pwsh".to_string(),
+                kind: "pwsh".to_string(),
+                program,
+                args: vec!["-NoLogo".to_string()],
+            });
+        }
+        if let Some(program) = find_program(
+            "powershell.exe",
+            &[r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"],
+        ) {
+            options.push(LocalShellOption {
+                id: "powershell".to_string(),
+                kind: "powershell".to_string(),
+                program,
+                args: vec!["-NoLogo".to_string()],
+            });
+        }
+        let cmd = find_program("cmd.exe", &[r"C:\Windows\System32\cmd.exe"])
+            .unwrap_or_else(|| "cmd.exe".to_string());
+        options.push(LocalShellOption {
+            id: "cmd".to_string(),
+            kind: "cmd".to_string(),
+            program: cmd,
+            args: Vec::new(),
+        });
+        if let Some(program) = git_bash_path() {
+            options.push(LocalShellOption {
+                id: "git-bash".to_string(),
+                kind: "git-bash".to_string(),
+                program,
+                args: vec!["--login".to_string(), "-i".to_string()],
+            });
+        }
+        if let Some(wsl) = find_program("wsl.exe", &[r"C:\Windows\System32\wsl.exe"]) {
+            for distro in wsl_distributions(&wsl) {
                 options.push(LocalShellOption {
-                    id: id.to_string(),
-                    program: program.to_string(),
+                    id: format!("wsl:{distro}"),
+                    kind: "wsl".to_string(),
+                    program: wsl.clone(),
+                    args: vec!["-d".to_string(), distro],
                 });
             }
         }
@@ -88,7 +201,12 @@ pub fn shell_options() -> Vec<LocalShellOption> {
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_else(|| program.clone());
-            options.push(LocalShellOption { id, program });
+            options.push(LocalShellOption {
+                id,
+                kind: "unix".to_string(),
+                program,
+                args: Vec::new(),
+            });
         }
     }
     options
@@ -164,6 +282,38 @@ pub fn resolve_shell(override_shell: Option<&str>) -> ShellSpec {
     }
 }
 
+/// Resolve a launch request: a custom program (with optional explicit args)
+/// wins, then a detected profile id, then automatic detection.
+pub fn resolve_shell_request(
+    profile: Option<&str>,
+    override_shell: Option<&str>,
+    override_args: Option<&[String]>,
+) -> ShellSpec {
+    if let Some(program) = override_shell
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        return ShellSpec {
+            program: program.to_string(),
+            args: override_args
+                .map(<[String]>::to_vec)
+                .unwrap_or_else(|| shell_default_args(program)),
+        };
+    }
+    if let Some(id) = profile
+        .map(str::trim)
+        .filter(|value| !value.is_empty() && *value != "auto")
+    {
+        if let Some(found) = shell_profiles().into_iter().find(|option| option.id == id) {
+            return ShellSpec {
+                program: found.program,
+                args: found.args,
+            };
+        }
+    }
+    resolve_shell(None)
+}
+
 fn pty_size(cols: u16, rows: u16) -> PtySize {
     PtySize {
         rows: rows.max(1),
@@ -212,23 +362,31 @@ pub struct LocalShellManager {
     next_generation: AtomicU64,
 }
 
+/// Inputs for launching a local shell in a pty.
+#[derive(Clone, Debug, Default)]
+pub struct LocalShellRequest<'a> {
+    pub cols: u16,
+    pub rows: u16,
+    pub profile: Option<&'a str>,
+    pub shell: Option<&'a str>,
+    pub args: Option<&'a [String]>,
+    pub cwd: Option<&'a str>,
+}
+
 impl LocalShellManager {
     /// Start a shell in a pty for `session_id`, replacing any previous one.
     pub fn open(
         &self,
         app_handle: &AppHandle,
         session_id: &str,
-        cols: u16,
-        rows: u16,
-        override_shell: Option<&str>,
-        cwd: Option<&str>,
+        request: LocalShellRequest<'_>,
     ) -> Result<(), String> {
         self.close(session_id);
 
-        let spec = resolve_shell(override_shell);
+        let spec = resolve_shell_request(request.profile, request.shell, request.args);
         let pty_system = native_pty_system();
         let pair = pty_system
-            .openpty(pty_size(cols, rows))
+            .openpty(pty_size(request.cols, request.rows))
             .map_err(|error| format!("Failed to open a pty: {error}"))?;
 
         let mut command = CommandBuilder::new(&spec.program);
@@ -237,7 +395,7 @@ impl LocalShellManager {
         }
         command.env("TERM", "xterm-256color");
         command.env("COLORTERM", "truecolor");
-        if let Some(dir) = cwd.map(str::to_string).or_else(default_working_dir) {
+        if let Some(dir) = request.cwd.map(str::to_string).or_else(default_working_dir) {
             if Path::new(&dir).is_dir() {
                 command.cwd(dir);
             }
@@ -464,15 +622,56 @@ mod tests {
     }
 
     #[test]
-    fn shell_options_start_with_auto() {
-        let options = shell_options();
+    fn shell_profiles_start_with_auto() {
+        let options = shell_profiles();
         assert_eq!(options[0].id, "auto");
+        assert_eq!(options[0].kind, "auto");
         assert!(options[0].program.is_empty());
         #[cfg(windows)]
         assert!(options.iter().any(|option| option.id == "cmd"));
         assert!(options
             .iter()
             .all(|option| option.id == "auto" || !option.program.is_empty()));
+        let mut ids: Vec<&str> = options.iter().map(|option| option.id.as_str()).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), options.len(), "profile ids must be unique");
+    }
+
+    #[test]
+    fn resolves_profile_and_custom_requests() {
+        let custom = resolve_shell_request(
+            Some("cmd"),
+            Some("C:/tools/mysh.exe"),
+            Some(&["-x".to_string()]),
+        );
+        assert_eq!(custom.program, "C:/tools/mysh.exe");
+        assert_eq!(custom.args, vec!["-x".to_string()]);
+
+        let fallback = resolve_shell_request(Some("missing-profile"), None, None);
+        assert_eq!(fallback, resolve_shell(None));
+
+        #[cfg(windows)]
+        {
+            let cmd = resolve_shell_request(Some("cmd"), None, None);
+            assert!(!cmd.program.is_empty());
+            assert!(cmd.args.is_empty());
+        }
+    }
+
+    #[test]
+    fn parses_wsl_distributions_from_utf16_and_utf8() {
+        let text = "Ubuntu-24.04\r\nDebian\r\n\r\nubuntu-24.04\r\n";
+        let utf16: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        assert_eq!(
+            parse_wsl_distributions(&utf16),
+            vec!["Ubuntu-24.04".to_string(), "Debian".to_string()]
+        );
+        assert_eq!(
+            parse_wsl_distributions(b"Ubuntu-24.04\nDebian\n"),
+            vec!["Ubuntu-24.04".to_string(), "Debian".to_string()]
+        );
+        assert!(parse_wsl_distributions(b"\r\n").is_empty());
     }
 
     #[test]

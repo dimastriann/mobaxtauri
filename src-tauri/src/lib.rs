@@ -554,24 +554,36 @@ fn ssh_set_idle_timeout(state: State<'_, AppState>, seconds: u64) {
     state.ssh_sessions.set_idle_timeout(seconds);
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LocalShellOpenRequest {
+    cols: u16,
+    rows: u16,
+    profile: Option<String>,
+    shell: Option<String>,
+    args: Option<Vec<String>>,
+    cwd: Option<String>,
+}
+
 /// Start a local shell in a pty for the given terminal session.
 #[tauri::command]
 async fn local_shell_open(
     app_handle: AppHandle,
     state: State<'_, LocalShellManager>,
     session_id: String,
-    cols: u16,
-    rows: u16,
-    shell: Option<String>,
-    cwd: Option<String>,
+    request: LocalShellOpenRequest,
 ) -> Result<(), String> {
     state.open(
         &app_handle,
         &session_id,
-        cols,
-        rows,
-        shell.as_deref(),
-        cwd.as_deref(),
+        local_shell::LocalShellRequest {
+            cols: request.cols,
+            rows: request.rows,
+            profile: request.profile.as_deref(),
+            shell: request.shell.as_deref(),
+            args: request.args.as_deref(),
+            cwd: request.cwd.as_deref(),
+        },
     )
 }
 
@@ -606,10 +618,12 @@ async fn local_shell_close(
     Ok(())
 }
 
-/// Shells the local terminal setting can pick from, starting with automatic.
+/// Detected local shell profiles, starting with the automatic option.
 #[tauri::command]
-fn local_shell_options() -> Vec<local_shell::LocalShellOption> {
-    local_shell::shell_options()
+async fn local_shell_options() -> Vec<local_shell::LocalShellOption> {
+    tauri::async_runtime::spawn_blocking(local_shell::shell_profiles)
+        .await
+        .unwrap_or_default()
 }
 
 #[derive(serde::Serialize)]
