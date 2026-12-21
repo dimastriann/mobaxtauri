@@ -32,6 +32,9 @@ import type { WorkspacePaneLayout } from '../utils/workspacePanes';
 import { consumeDetached, consumePendingAttach } from '../utils/detachedSessions';
 import { consumeManualConnect, isSafeMode } from '../utils/runtimeMode';
 import { loadLocalShellOverride } from '../utils/localShell';
+import { appSkinTerminalTheme } from '../utils/appThemes';
+import { useAppThemeStore } from '../store/useAppThemeStore';
+import { useAppearancePrefsStore } from '../store/useAppearancePrefsStore';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_PANE_RATIO,
@@ -149,6 +152,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   const themes = useTerminalAppearanceStore((state) => state.themes);
   const selectedThemeId = useTerminalAppearanceStore((state) => state.selectedThemeId);
   const fontPreferences = useTerminalAppearanceStore((state) => state.fontPreferences);
+  const appThemeId = useAppThemeStore((state) => state.themeId);
+  const syncTerminalSkin = useAppearancePrefsStore((state) => state.syncTerminalSkin);
 
   const [showSearch, setShowSearch] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -570,9 +575,15 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     const appearance = useTerminalAppearanceStore.getState();
     // Safe mode skips user themes: a bad theme or GPU path must not be able
     // to break the recovery launch.
-    const initialTheme = isSafeMode()
+    const selectedTheme = isSafeMode()
       ? null
       : resolveTerminalTheme(appearance.themes, appearance.selectedThemeId, colorMode);
+    const syncedTheme =
+      !selectedTheme &&
+      !isSafeMode() &&
+      useAppearancePrefsStore.getState().syncTerminalSkin
+        ? appSkinTerminalTheme(useAppThemeStore.getState().themeId, colorMode)
+        : null;
     const fontPreferences = appearance.fontPreferences;
     const savedScrollback = Math.min(
       Math.max(parseInt(localStorage.getItem('terminal-scrollback') || '10000', 10), 1000),
@@ -584,11 +595,9 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       fontFamily: fontPreferences.family,
       lineHeight: fontPreferences.lineHeight,
       fontWeight: fontPreferences.weight,
-      theme: initialTheme
-        ? toXtermTheme(initialTheme)
-        : isLight
-          ? XTERM_THEME_LIGHT
-          : XTERM_THEME_DARK,
+      theme: selectedTheme
+        ? toXtermTheme(selectedTheme)
+        : (syncedTheme ?? (isLight ? XTERM_THEME_LIGHT : XTERM_THEME_DARK)),
       allowProposedApi: true,
       scrollback: savedScrollback,
     });
@@ -1173,18 +1182,21 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     const term = xtermRef.current;
     if (!term) return;
     const theme = isSafeMode() ? null : resolveTerminalTheme(themes, selectedThemeId, colorMode);
+    const synced = theme
+      ? null
+      : !isSafeMode() && syncTerminalSkin
+        ? appSkinTerminalTheme(appThemeId, colorMode)
+        : null;
     term.options.theme = theme
       ? toXtermTheme(theme)
-      : colorMode === 'light'
-        ? XTERM_THEME_LIGHT
-        : XTERM_THEME_DARK;
+      : (synced ?? (colorMode === 'light' ? XTERM_THEME_LIGHT : XTERM_THEME_DARK));
     term.options.fontFamily = fontPreferences.family;
     term.options.fontSize = fontPreferences.size;
     term.options.lineHeight = fontPreferences.lineHeight;
     term.options.fontWeight = fontPreferences.weight;
     // Font metrics changed: refit, which also resizes the PTY.
     fitRef.current?.fit();
-  }, [colorMode, themes, selectedThemeId, fontPreferences]);
+  }, [colorMode, themes, selectedThemeId, fontPreferences, appThemeId, syncTerminalSkin]);
 
   const submitAuthPrompt = (responses: string[]) => {
     const prompt = authPrompt;
