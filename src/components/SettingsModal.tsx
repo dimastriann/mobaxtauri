@@ -12,16 +12,11 @@ import {
   Icon,
   VStack,
 } from '@chakra-ui/react';
-import {
-  DialogRoot,
-  DialogContent,
-  DialogHeader,
-  DialogBody,
-  DialogFooter,
-  DialogTitle,
-  DialogCloseTrigger,
-} from './ui/dialog';
-import { useColorMode } from './ui/color-mode';
+import { DialogRoot, DialogContent, DialogBody } from './ui/dialog';
+import { useColorMode, type ColorModePreference } from './ui/color-mode';
+import { useAppThemeStore } from '../store/useAppThemeStore';
+import { useAppearancePrefsStore, type InterfaceDensity } from '../store/useAppearancePrefsStore';
+import { APP_THEMES } from '../utils/appThemes';
 import {
   LuTerminal,
   LuPalette,
@@ -35,6 +30,8 @@ import {
   LuTrash2,
   LuShieldCheck,
   LuKeyRound,
+  LuSettings,
+  LuSearch,
 } from 'react-icons/lu';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
 import type { KnownHost } from '../types/ssh';
@@ -85,8 +82,19 @@ type SettingsTab =
   | 'history'
   | 'about';
 
+const SETTINGS_GROUPS: {
+  key: 'interface' | 'connections' | 'workflow' | 'app';
+  tabs: SettingsTab[];
+}[] = [
+  { key: 'interface', tabs: ['appearance', 'terminal', 'startup'] },
+  { key: 'connections', tabs: ['ssh', 'keys'] },
+  { key: 'workflow', tabs: ['shortcuts', 'snippets', 'history'] },
+  { key: 'app', tabs: ['about'] },
+];
+
 const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
+  const [query, setQuery] = useState('');
   const { t } = useTranslation();
 
   const tabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
@@ -101,67 +109,250 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
     { id: 'about', label: t('settings.tab.about'), icon: LuMonitor },
   ];
 
+  const subtitles: Record<SettingsTab, string> = {
+    appearance: t('settings.subtitle.appearance'),
+    terminal: t('settings.subtitle.terminal'),
+    startup: t('settings.subtitle.startup'),
+    ssh: t('settings.subtitle.ssh'),
+    keys: t('settings.subtitle.keys'),
+    shortcuts: t('settings.subtitle.shortcuts'),
+    snippets: t('settings.subtitle.snippets'),
+    history: t('settings.subtitle.history'),
+    about: t('settings.subtitle.about'),
+  };
+
+  const groupLabels: Record<(typeof SETTINGS_GROUPS)[number]['key'], string> = {
+    interface: t('settings.group.interface'),
+    connections: t('settings.group.connections'),
+    workflow: t('settings.group.workflow'),
+    app: t('settings.group.app'),
+  };
+
+  const active = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visibleIds = new Set(
+    tabs
+      .filter((tab) => !normalizedQuery || tab.label.toLocaleLowerCase().includes(normalizedQuery))
+      .map((tab) => tab.id),
+  );
+
   return (
     <DialogRoot
       open={isOpen}
-      onOpenChange={(e) => !e.open && onClose()}
-      size="md"
+      onOpenChange={(event) => !event.open && onClose()}
+      size="cover"
       placement="center"
     >
-      <DialogContent bg="bg.panel" borderColor="border.subtle" maxW="600px" h="450px">
-        <DialogHeader>
-          <DialogTitle color="fg.default">{t('settings.title')}</DialogTitle>
-        </DialogHeader>
+      <DialogContent
+        bg="bg.panel"
+        borderColor="border.subtle"
+        w="1184px"
+        maxW="1184px"
+        h="678px"
+        maxH="calc(100vh - 32px)"
+        p={0}
+        overflow="hidden"
+        borderRadius="16px"
+        boxShadow="0 40px 120px rgba(0, 0, 0, 0.55)"
+      >
+        <DialogBody p={0} m={0} display="flex" flex={1} minH={0} overflow="hidden">
+          {/* Grouped navigation */}
+          <Box
+            w="212px"
+            flexShrink={0}
+            display="flex"
+            flexDirection="column"
+            gap="2px"
+            pt="16px"
+            pb="12px"
+            px="11px"
+            bg="bg.muted"
+            borderRight="1px solid"
+            borderColor="border.subtle"
+          >
+            <HStack px="9px" pt="2px" pb="10px" gap="8px">
+              <Icon as={LuSettings} boxSize="16px" color="brand.500" />
+              <Text fontSize="15px" fontWeight={700} color="fg">
+                {t('settings.title')}
+              </Text>
+            </HStack>
+            <HStack
+              h="30px"
+              mb="8px"
+              px="9px"
+              gap="7px"
+              borderRadius="8px"
+              bg="bg.panel"
+              border="1px solid"
+              borderColor="border.subtle"
+              color="fg.subtle"
+              flexShrink={0}
+            >
+              <Icon as={LuSearch} boxSize="13px" />
+              <Input
+                variant="subtle"
+                size="xs"
+                h="26px"
+                px="0"
+                fontSize="11.5px"
+                bg="transparent"
+                border="none"
+                _focus={{ boxShadow: 'none' }}
+                placeholder={t('settings.searchPlaceholder')}
+                aria-label={t('settings.searchPlaceholder')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </HStack>
+            <Box flex={1} minH={0} overflowY="auto" className="custom-scrollbar">
+              {SETTINGS_GROUPS.map((group) => {
+                const groupTabs = tabs.filter(
+                  (tab) => group.tabs.includes(tab.id) && visibleIds.has(tab.id),
+                );
+                if (groupTabs.length === 0) return null;
+                return (
+                  <Box key={group.key}>
+                    <Text
+                      px="9px"
+                      pt="10px"
+                      pb="4px"
+                      fontSize="9px"
+                      fontWeight={700}
+                      letterSpacing="0.13em"
+                      textTransform="uppercase"
+                      color="fg.subtle"
+                    >
+                      {groupLabels[group.key]}
+                    </Text>
+                    {groupTabs.map((tab) => {
+                      const on = tab.id === activeTab;
+                      return (
+                        <Box
+                          key={tab.id}
+                          as="button"
+                          w="100%"
+                          h="32px"
+                          display="flex"
+                          alignItems="center"
+                          gap="9px"
+                          px="9px"
+                          borderRadius="8px"
+                          cursor="pointer"
+                          fontSize="12px"
+                          fontWeight={on ? 600 : 400}
+                          color={on ? 'brand.500' : 'fg.muted'}
+                          bg={on ? 'brand.subtle' : 'transparent'}
+                          border="1px solid"
+                          borderColor={on ? 'brand.500' : 'transparent'}
+                          textAlign="left"
+                          aria-current={on ? 'page' : undefined}
+                          _hover={{ bg: on ? 'brand.subtle' : 'bg.emphasized' }}
+                          onClick={() => setActiveTab(tab.id)}
+                        >
+                          <Icon as={tab.icon} boxSize="14px" opacity={0.9} />
+                          <Text truncate>{tab.label}</Text>
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                );
+              })}
+            </Box>
+            <Box
+              mt="auto"
+              px="9px"
+              pt="8px"
+              borderTop="1px solid"
+              borderColor="border.subtle"
+              fontSize="10px"
+              color="fg.subtle"
+              lineHeight="1.5"
+            >
+              <Text as="span" fontWeight={600} color="fg.muted">
+                MobaXTauri v{__APP_VERSION__}
+              </Text>
+              <br />
+              {t('settings.instantApply')}
+            </Box>
+          </Box>
 
-        <DialogBody display="flex" gap={4} p={4} overflow="hidden">
-          {/* Sidebar tabs */}
-          <VStack gap={1} minW="140px" align="stretch">
-            {tabs.map((tab) => (
-              <Box
-                key={tab.id}
-                p={2}
-                borderRadius="md"
-                cursor="pointer"
-                bg={activeTab === tab.id ? 'blue.subtle' : 'transparent'}
-                color={activeTab === tab.id ? 'blue.fg' : 'fg.muted'}
-                _hover={{ bg: activeTab === tab.id ? 'blue.muted' : 'bg.emphasized' }}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                <HStack gap={2}>
-                  <Icon as={tab.icon} boxSize="14px" />
-                  <Text fontSize="13px" fontWeight="500">
-                    {tab.label}
-                  </Text>
-                </HStack>
+          {/* Content column */}
+          <Box flex={1} minW={0} display="flex" flexDirection="column">
+            <Flex
+              align="center"
+              gap="12px"
+              px="24px"
+              pt="16px"
+              pb="13px"
+              borderBottom="1px solid"
+              borderColor="border.subtle"
+              flexShrink={0}
+            >
+              <Box>
+                <Text fontSize="17px" fontWeight={700} letterSpacing="-0.01em" color="fg">
+                  {active.label}
+                </Text>
+                <Text fontSize="11.5px" color="fg.muted" mt="2px">
+                  {subtitles[active.id]}
+                </Text>
               </Box>
-            ))}
-          </VStack>
-
-          {/* Content area */}
-          <Box flex={1} overflowY="auto" className="custom-scrollbar" px={2}>
-            {activeTab === 'appearance' && <AppearanceSettings />}
-            {activeTab === 'terminal' && <TerminalSettings />}
-            {activeTab === 'startup' && <StartupSettings />}
-            {activeTab === 'ssh' && <SshSettings />}
-            {activeTab === 'keys' && <SshKeyManager />}
-            {activeTab === 'shortcuts' && <ShortcutSettings />}
-            {activeTab === 'snippets' && <SnippetSettings />}
-            {activeTab === 'history' && <ConnectionHistorySettings />}
-            {activeTab === 'about' && <AboutSettings />}
+              <HStack ml="auto" gap="6px" fontSize="10px" color="fg.subtle">
+                {t('settings.closeHint')}
+                <Box
+                  as="span"
+                  fontFamily="monospace"
+                  fontSize="9.5px"
+                  px="6px"
+                  py="2px"
+                  border="1px solid"
+                  borderColor="border.subtle"
+                  borderRadius="5px"
+                  bg="bg.muted"
+                >
+                  Esc
+                </Box>
+              </HStack>
+            </Flex>
+            <Box
+              flex={1}
+              minH={0}
+              overflowY="auto"
+              className="custom-scrollbar"
+              px="24px"
+              py="16px"
+            >
+              {activeTab === 'appearance' && <AppearanceSettings onOpenTab={setActiveTab} />}
+              {activeTab === 'terminal' && <TerminalSettings />}
+              {activeTab === 'startup' && <StartupSettings />}
+              {activeTab === 'ssh' && <SshSettings />}
+              {activeTab === 'keys' && <SshKeyManager />}
+              {activeTab === 'shortcuts' && <ShortcutSettings />}
+              {activeTab === 'snippets' && <SnippetSettings />}
+              {activeTab === 'history' && <ConnectionHistorySettings />}
+              {activeTab === 'about' && <AboutSettings />}
+            </Box>
+            <Flex
+              align="center"
+              justify="space-between"
+              px="24px"
+              py="11px"
+              borderTop="1px solid"
+              borderColor="border.subtle"
+              flexShrink={0}
+              fontSize="10.5px"
+              color="fg.subtle"
+            >
+              {t('settings.savedAutomatically')}
+              <Button size="xs" colorPalette="blue" onClick={onClose}>
+                {t('settings.done')}
+              </Button>
+            </Flex>
           </Box>
         </DialogBody>
-
-        <DialogFooter>
-          <Button size="sm" variant="ghost" onClick={onClose}>
-            {t('common.close')}
-          </Button>
-        </DialogFooter>
-        <DialogCloseTrigger />
       </DialogContent>
     </DialogRoot>
   );
 };
-
 const SnippetSettings: React.FC = () => {
   const { t } = useTranslation();
   const snippets = useSessionStore((state) => state.snippets);
@@ -368,88 +559,433 @@ const ShortcutSettings: React.FC = () => {
 };
 
 // ── Appearance Settings ──────────────────────────────────────
-const AppearanceSettings: React.FC = () => {
-  const { colorMode, toggleColorMode } = useColorMode();
+const SettingRow: React.FC<{
+  label: string;
+  desc: string;
+  children: React.ReactNode;
+  last?: boolean;
+}> = ({ label, desc, children, last }) => (
+  <Flex
+    align="center"
+    justify="space-between"
+    gap="14px"
+    py="8px"
+    borderBottom={last ? undefined : '1px solid'}
+    borderColor="border.subtle"
+  >
+    <Box minW={0}>
+      <Text fontSize="12px" fontWeight={500} color="fg">
+        {label}
+      </Text>
+      <Text fontSize="10.5px" color="fg.muted" mt="1px" lineHeight="1.4">
+        {desc}
+      </Text>
+    </Box>
+    {children}
+  </Flex>
+);
+
+const Segmented: React.FC<{
+  ariaLabel: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}> = ({ ariaLabel, value, options, onChange }) => (
+  <HStack
+    gap="2px"
+    p="2px"
+    bg="bg.panel"
+    border="1px solid"
+    borderColor="border.subtle"
+    borderRadius="8px"
+    flexShrink={0}
+    role="group"
+    aria-label={ariaLabel}
+  >
+    {options.map((option) => {
+      const on = option.value === value;
+      return (
+        <Box
+          key={option.value}
+          as="button"
+          px="10px"
+          py="4px"
+          borderRadius="6px"
+          fontSize="11px"
+          fontWeight={on ? 600 : 400}
+          color={on ? 'brand.500' : 'fg.muted'}
+          bg={on ? 'brand.subtle' : 'transparent'}
+          cursor="pointer"
+          aria-pressed={on}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </Box>
+      );
+    })}
+  </HStack>
+);
+
+const ThemePreviewCard: React.FC<{ theme: (typeof APP_THEMES)[number] }> = ({ theme }) => {
+  const palette = theme.dark;
+  return (
+    <Box
+      h="86px"
+      borderRadius="8px"
+      overflow="hidden"
+      display="flex"
+      border="1px solid"
+      borderColor="border.subtle"
+      bg={palette.panel}
+    >
+      <Box
+        w="30px"
+        bg={palette.surface}
+        p="6px 4px"
+        display="flex"
+        flexDirection="column"
+        gap="4px"
+      >
+        <Box h="4px" w="60%" borderRadius="2px" bg={palette.accent} />
+        <Box h="4px" w="80%" borderRadius="2px" bg={palette.muted} />
+        <Box h="4px" w="50%" borderRadius="2px" bg={palette.muted} />
+      </Box>
+      <Box flex={1} p="7px 8px" display="flex" flexDirection="column" gap="5px">
+        <Box display="flex" gap="4px">
+          <Box flex={1} h="7px" borderRadius="3px" bg={palette.accent} opacity={0.8} />
+          <Box flex={1} h="7px" borderRadius="3px" bg={palette.muted} />
+        </Box>
+        <Box
+          flex={1}
+          borderRadius="5px"
+          bg={palette.surface}
+          p="6px"
+          display="flex"
+          flexDirection="column"
+          gap="4px"
+        >
+          <Box h="3px" w="62%" borderRadius="2px" bg={palette.accent} />
+          <Box h="3px" w="82%" borderRadius="2px" bg={palette.muted} />
+          <Box h="3px" w="44%" borderRadius="2px" bg={palette['accent-2']} />
+        </Box>
+      </Box>
+    </Box>
+  );
+};
+
+const AppearanceSettings: React.FC<{ onOpenTab: (tab: SettingsTab) => void }> = ({ onOpenTab }) => {
+  const { mode, setMode } = useColorMode();
   const { t, locale, setLocale } = useTranslation();
+  const themeId = useAppThemeStore((state) => state.themeId);
+  const setThemeId = useAppThemeStore((state) => state.setThemeId);
+  const density = useAppearancePrefsStore((state) => state.density);
+  const setDensity = useAppearancePrefsStore((state) => state.setDensity);
+  const reduceMotion = useAppearancePrefsStore((state) => state.reduceMotion);
+  const setReduceMotion = useAppearancePrefsStore((state) => state.setReduceMotion);
+  const showStatusBar = useAppearancePrefsStore((state) => state.showStatusBar);
+  const setShowStatusBar = useAppearancePrefsStore((state) => state.setShowStatusBar);
+  const syncTerminalSkin = useAppearancePrefsStore((state) => state.syncTerminalSkin);
+  const setSyncTerminalSkin = useAppearancePrefsStore((state) => state.setSyncTerminalSkin);
+  const terminalThemes = useTerminalAppearanceStore((state) => state.themes);
+  const selectedTerminalThemeId = useTerminalAppearanceStore((state) => state.selectedThemeId);
+  const fontPreferences = useTerminalAppearanceStore((state) => state.fontPreferences);
+  const terminalThemeName =
+    terminalThemes.find((theme) => theme.id === selectedTerminalThemeId)?.name ??
+    t('terminal.theme.matchApp');
 
   return (
-    <Stack gap={4}>
-      <Text fontSize="14px" fontWeight="bold" color="fg">
-        {t('appearance.heading')}
-      </Text>
-      <Flex justify="space-between" align="center">
-        <Box>
-          <Text fontSize="13px" color="fg">
-            {t('appearance.theme.label')}
+    <Stack gap="14px">
+      <Box>
+        <Flex align="baseline" justify="space-between" mb="8px" gap="12px">
+          <Text fontSize="12.5px" fontWeight={700} color="fg">
+            {t('settings.appearance.appTheme')}
           </Text>
           <Text fontSize="11px" color="fg.muted">
-            {t('appearance.theme.helper')}
+            {t('settings.appearance.appThemeHint')}
           </Text>
+        </Flex>
+        <Box display="grid" gridTemplateColumns="repeat(3, minmax(0, 1fr))" gap="12px">
+          {APP_THEMES.map((theme) => {
+            const on = theme.id === themeId;
+            return (
+              <Box
+                key={theme.id}
+                as="button"
+                textAlign="left"
+                p="9px"
+                borderRadius="12px"
+                bg="bg.muted"
+                border="1px solid"
+                borderColor={on ? 'brand.500' : 'border.subtle'}
+                boxShadow={on ? '0 0 0 2px var(--app-accent-soft)' : undefined}
+                cursor="pointer"
+                aria-pressed={on}
+                onClick={() => setThemeId(theme.id)}
+              >
+                <ThemePreviewCard theme={theme} />
+                <Flex align="flex-start" gap="8px" mt="8px" px="2px">
+                  <Box flex={1} minW={0}>
+                    <Text fontSize="12px" fontWeight={600} color="fg">
+                      {theme.name}
+                    </Text>
+                    <Text fontSize="10px" color="fg.muted" mt="2px" lineHeight="1.4">
+                      {theme.description}
+                    </Text>
+                    <HStack gap="4px" mt="5px">
+                      {theme.swatches.map((color) => (
+                        <Box
+                          key={color}
+                          w="10px"
+                          h="10px"
+                          borderRadius="full"
+                          bg={color}
+                          border="1px solid"
+                          borderColor="border.subtle"
+                        />
+                      ))}
+                    </HStack>
+                  </Box>
+                  <Box
+                    w="18px"
+                    h="18px"
+                    borderRadius="full"
+                    display="grid"
+                    placeItems="center"
+                    fontSize="10px"
+                    fontWeight={800}
+                    flexShrink={0}
+                    border="1px solid"
+                    borderColor={on ? 'brand.500' : 'border.subtle'}
+                    bg={on ? 'brand.500' : 'bg.panel'}
+                    color={on ? 'brand.contrast' : 'transparent'}
+                  >
+                    ✓
+                  </Box>
+                </Flex>
+              </Box>
+            );
+          })}
         </Box>
-        <HStack gap={2}>
-          <Text fontSize="12px" color="fg.muted">
-            {colorMode === 'dark' ? t('appearance.theme.dark') : t('appearance.theme.light')}
-          </Text>
-          <Switch.Root
-            checked={colorMode === 'light'}
-            onCheckedChange={toggleColorMode}
-            colorPalette="blue"
-          >
-            <Switch.HiddenInput />
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Root>
-        </HStack>
-      </Flex>
-      <Flex justify="space-between" align="center">
-        <Box>
-          <Text fontSize="13px" color="fg">
-            {t('appearance.language.label')}
-          </Text>
-          <Text fontSize="11px" color="fg.muted">
-            {t('appearance.language.helper')}
-          </Text>
-        </Box>
-        <select
-          aria-label={t('appearance.language.label')}
-          value={locale}
-          onChange={(event) => setLocale(event.target.value as Locale)}
-          style={{
-            width: '180px',
-            height: '32px',
-            backgroundColor: 'transparent',
-            border: '1px solid',
-            borderColor: 'var(--chakra-colors-border-subtle)',
-            borderRadius: '4px',
-            padding: '0 8px',
-            fontSize: '13px',
-            color: 'inherit',
-          }}
+      </Box>
+
+      <Box display="grid" gridTemplateColumns="1fr 1fr" gap="14px" alignItems="start">
+        <Box
+          bg="bg.muted"
+          border="1px solid"
+          borderColor="border.subtle"
+          borderRadius="12px"
+          px="13px"
+          pb="6px"
         >
-          {LOCALES.map((option) => (
-            <option
-              key={option.id}
-              value={option.id}
-              style={{ background: 'var(--chakra-colors-bg-panel)' }}
+          <Text
+            fontSize="10px"
+            fontWeight={700}
+            letterSpacing="0.08em"
+            textTransform="uppercase"
+            color="fg.subtle"
+            pt="8px"
+            pb="4px"
+          >
+            {t('settings.appearance.interface')}
+          </Text>
+          <SettingRow
+            label={t('settings.appearance.appearanceMode')}
+            desc={t('settings.appearance.appearanceModeDesc')}
+          >
+            <Segmented
+              ariaLabel={t('settings.appearance.appearanceMode')}
+              value={mode}
+              onChange={(value) => setMode(value as ColorModePreference)}
+              options={[
+                { value: 'system', label: t('settings.appearance.system') },
+                { value: 'light', label: t('settings.appearance.light') },
+                { value: 'dark', label: t('settings.appearance.dark') },
+              ]}
+            />
+          </SettingRow>
+          <SettingRow
+            label={t('appearance.language.label')}
+            desc={t('settings.appearance.languageDesc')}
+          >
+            <select
+              aria-label={t('appearance.language.label')}
+              value={locale}
+              onChange={(event) => setLocale(event.target.value as Locale)}
+              style={{
+                minWidth: '132px',
+                height: '30px',
+                backgroundColor: 'var(--chakra-colors-bg-panel)',
+                border: '1px solid var(--chakra-colors-border-subtle)',
+                borderRadius: '8px',
+                padding: '0 10px',
+                fontSize: '11.5px',
+                color: 'inherit',
+              }}
             >
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </Flex>
+              {LOCALES.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+          <SettingRow
+            label={t('settings.appearance.density')}
+            desc={t('settings.appearance.densityDesc')}
+          >
+            <Segmented
+              ariaLabel={t('settings.appearance.density')}
+              value={density}
+              onChange={(value) => setDensity(value as InterfaceDensity)}
+              options={[
+                { value: 'comfortable', label: t('settings.appearance.comfortable') },
+                { value: 'compact', label: t('settings.appearance.compact') },
+              ]}
+            />
+          </SettingRow>
+          <SettingRow
+            label={t('settings.appearance.showStatusBar')}
+            desc={t('settings.appearance.showStatusBarDesc')}
+          >
+            <Switch.Root
+              checked={showStatusBar}
+              onCheckedChange={(event) => setShowStatusBar(event.checked)}
+              colorPalette="blue"
+              size="sm"
+            >
+              <Switch.HiddenInput />
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Root>
+          </SettingRow>
+          <SettingRow
+            label={t('settings.appearance.reduceMotion')}
+            desc={t('settings.appearance.reduceMotionDesc')}
+            last
+          >
+            <Switch.Root
+              checked={reduceMotion}
+              onCheckedChange={(event) => setReduceMotion(event.checked)}
+              colorPalette="blue"
+              size="sm"
+            >
+              <Switch.HiddenInput />
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Root>
+          </SettingRow>
+        </Box>
+
+        <Box
+          bg="bg.muted"
+          border="1px solid"
+          borderColor="border.subtle"
+          borderRadius="12px"
+          px="13px"
+          pb="6px"
+        >
+          <Text
+            fontSize="10px"
+            fontWeight={700}
+            letterSpacing="0.08em"
+            textTransform="uppercase"
+            color="fg.subtle"
+            pt="8px"
+            pb="4px"
+          >
+            {t('settings.appearance.terminalPreview')}
+          </Text>
+          <Box
+            borderRadius="9px"
+            my="4px"
+            mb="8px"
+            px="11px"
+            py="9px"
+            bg="bg.surface"
+            border="1px solid"
+            borderColor="border.subtle"
+            fontFamily="monospace"
+            fontSize="10.5px"
+            lineHeight="1.65"
+            whiteSpace="pre"
+            overflow="hidden"
+          >
+            <Box as="span" color="success.fg">
+              deploy@prod-web-01
+            </Box>
+            :
+            <Box as="span" color="purple.fg">
+              ~
+            </Box>
+            $ kubectl get pods{'\n'}
+            <Box as="span" color="fg.subtle">
+              api-7c9d8f6b5-x2k4l
+            </Box>
+            {'  '}
+            <Box as="span" color="success.fg">
+              Running
+            </Box>
+            {'\n'}
+            <Box as="span" color="fg.subtle">
+              worker-5f8b7c9d4-q9w2p
+            </Box>
+            {'  '}
+            <Box as="span" color="success.fg">
+              Running
+            </Box>
+            {'\n'}
+            <Box as="span" color="info.fg">
+              deploy@prod-web-01
+            </Box>
+            :
+            <Box as="span" color="purple.fg">
+              ~
+            </Box>
+            ${' '}
+            <Box as="span" color="brand.500">
+              ▊
+            </Box>
+          </Box>
+          <SettingRow
+            label={t('settings.appearance.syncTerminalSkin')}
+            desc={t('settings.appearance.syncTerminalSkinDesc')}
+          >
+            <Switch.Root
+              checked={syncTerminalSkin}
+              onCheckedChange={(event) => setSyncTerminalSkin(event.checked)}
+              colorPalette="blue"
+              size="sm"
+            >
+              <Switch.HiddenInput />
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Root>
+          </SettingRow>
+          <SettingRow
+            label={t('settings.appearance.fontSize')}
+            desc={`${terminalThemeName} · ${fontPreferences.size}px · ${fontPreferences.family}`}
+            last
+          >
+            <Button size="xs" variant="outline" onClick={() => onOpenTab('terminal')}>
+              {t('settings.appearance.configure')}
+            </Button>
+          </SettingRow>
+        </Box>
+      </Box>
     </Stack>
   );
 };
 
-// ── Terminal Settings ────────────────────────────────────────
 const settingsSelectStyle: React.CSSProperties = {
   width: '100%',
   height: '32px',
   backgroundColor: 'transparent',
   border: '1px solid',
   borderColor: 'var(--chakra-colors-border-subtle)',
-  borderRadius: '4px',
+  borderRadius: '6px',
   padding: '0 8px',
   fontSize: '13px',
   color: 'inherit',
