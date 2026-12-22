@@ -129,6 +129,8 @@ export interface Workspace {
   paneLayout: WorkspacePaneLayout;
   /** Draggable divider positions shared per grid axis. */
   paneSplitRatios: PaneSplitRatios;
+  /** Epoch milliseconds when the layout snapshot was saved. */
+  savedAt: number;
 }
 
 export interface RestoredWorkspace {
@@ -251,6 +253,20 @@ type StoredWorkspace = Partial<Workspace> & {
   activeSessionId?: string | null;
 };
 
+const derivedSavedAt = (id: string | undefined): number => {
+  const match = id ? /^workspace-(\d+)$/.exec(id) : null;
+  if (!match) return 0;
+  const value = Number(match[1]);
+  return Number.isSafeInteger(value) && value >= 1_000_000_000_000 ? value : 0;
+};
+
+const normalizeSavedAt = (candidate: unknown, id: string | undefined): number => {
+  if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0) {
+    return Math.trunc(candidate);
+  }
+  return derivedSavedAt(id);
+};
+
 const normalizeWorkspace = (workspace: StoredWorkspace): Workspace => {
   const configIds = workspace.configIds ?? workspace.sessionIds ?? [];
   const activeIndex = workspace.configIds
@@ -271,6 +287,7 @@ const normalizeWorkspace = (workspace: StoredWorkspace): Workspace => {
     activePaneIndex: normalizeActivePaneIndex(workspace.activePaneIndex, paneIndices.length),
     paneLayout: normalizePaneLayout(workspace.paneLayout, paneIndices.length),
     paneSplitRatios: normalizePaneSplitRatios(workspace.paneSplitRatios),
+    savedAt: normalizeSavedAt(workspace.savedAt, workspace.id),
   };
 };
 
@@ -637,6 +654,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
           activePaneIndex: normalizeActivePaneIndex(activePaneIndex, normalizedPanes.length),
           paneLayout: normalizePaneLayout(paneLayout, normalizedPanes.length),
           paneSplitRatios: normalizePaneSplitRatios(paneSplitRatios),
+          savedAt: Date.now(),
         },
       ],
     }));

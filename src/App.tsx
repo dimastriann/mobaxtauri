@@ -632,6 +632,7 @@ function App() {
       activePaneIndex,
       paneLayout: normalizePaneLayout(paneLayout, paneSessionIds.length),
       paneSplitRatios,
+      savedAt: Date.now(),
     });
   }, [openTabs, paneSessionIds, activeSessionId, paneLayout, paneSplitRatios]);
 

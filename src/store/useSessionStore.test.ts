@@ -92,6 +92,7 @@ describe('session instances', () => {
       activePaneIndex: 1,
       paneLayout: 'columns',
       paneSplitRatios: { columnRatio: 0.6, rowRatio: 0.4 },
+      savedAt: 0,
     });
 
     expect(restored).not.toBeNull();
@@ -256,5 +257,44 @@ describe('workspace pane layouts', () => {
       paneIndices: [0, 1, 2],
       paneLayout: 'columns',
     });
+  });
+
+  it('stamps savedAt when adding a workspace', () => {
+    const before = Date.now();
+    useSessionStore.getState().addWorkspace('Stamped');
+    const savedAt = useSessionStore.getState().workspaces[0].savedAt;
+    expect(savedAt).toBeGreaterThanOrEqual(before);
+    expect(savedAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('normalizes savedAt from persisted, derived, and legacy values', async () => {
+    const invokeMock = (
+      window as unknown as { __TAURI_INTERNALS__: { invoke: ReturnType<typeof vi.fn> } }
+    ).__TAURI_INTERNALS__.invoke;
+    const workspace = {
+      name: 'Saved',
+      configIds: ['local'],
+      activeIndex: 0,
+      paneIndices: [0],
+      activePaneIndex: 0,
+      paneLayout: 'columns',
+      paneSplitRatios: { columnRatio: 0.5, rowRatio: 0.5 },
+    };
+    invokeMock.mockResolvedValueOnce({
+      sessions: [],
+      folders: [],
+      snippets: [],
+      connectionHistory: [],
+      lastWorkspace: null,
+      workspaces: [
+        { ...workspace, id: 'workspace-1735689600123', savedAt: 12_345 },
+        { ...workspace, id: 'workspace-1735689600456', savedAt: Number.NaN },
+        { ...workspace, id: 'workspace-42' },
+      ],
+    });
+
+    await useSessionStore.getState().loadSessions();
+    const workspaces = useSessionStore.getState().workspaces;
+    expect(workspaces.map((entry) => entry.savedAt)).toEqual([12_345, 1_735_689_600_456, 0]);
   });
 });

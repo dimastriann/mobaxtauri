@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use tokio::sync::Mutex;
 
 const APP_DATA_FILE: &str = "mobaxtauri-data.json";
-const CURRENT_SCHEMA_VERSION: u32 = 5;
+const CURRENT_SCHEMA_VERSION: u32 = 6;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -89,7 +89,8 @@ fn validate(document: AppDataDocument) -> Result<AppDataDocument, String> {
 /// because multiple tabs may now share one saved profile. v3 adds the pane
 /// grid, expressed as indices into `configIds`. v4 adds the draggable
 /// pane-split ratios, defaulted to half-half. v5 adds the optional
-/// last-workspace snapshot for restore-on-launch.
+/// last-workspace snapshot for restore-on-launch. v6 adds a `savedAt`
+/// timestamp to saved workspaces and the last-workspace snapshot.
 fn migrate(mut document: AppDataDocument) -> AppDataDocument {
     if document.schema_version == 1 {
         for workspace in &mut document.workspaces {
@@ -111,6 +112,15 @@ fn migrate(mut document: AppDataDocument) -> AppDataDocument {
     }
     if document.schema_version == 4 {
         document.schema_version = 5;
+    }
+    if document.schema_version == 5 {
+        for workspace in &mut document.workspaces {
+            migrate_workspace_saved_at(workspace);
+        }
+        if let Some(last_workspace) = document.last_workspace.as_mut() {
+            migrate_workspace_saved_at(last_workspace);
+        }
+        document.schema_version = 6;
     }
     document
 }
@@ -173,6 +183,27 @@ fn migrate_workspace_split_ratios(workspace: &mut Value) {
             serde_json::json!({ "columnRatio": 0.5, "rowRatio": 0.5 }),
         );
     }
+}
+
+/// Epoch-millisecond workspace IDs carry their creation time; legacy or
+/// synthetic IDs fall back to 0 so the UI can show "never" / unknown.
+fn migrate_workspace_saved_at(workspace: &mut Value) {
+    let Some(object) = workspace.as_object_mut() else {
+        return;
+    };
+    if object.contains_key("savedAt") {
+        return;
+    }
+    let timestamp = object
+        .get("id")
+        .and_then(Value::as_str)
+        .and_then(|id| id.strip_prefix("workspace-"))
+        .and_then(|suffix| suffix.parse::<u64>().ok())
+        .filter(|millis| *millis >= 1_000_000_000_000)
+        .and_then(|millis| i64::try_from(millis).ok())
+        .map(Value::from)
+        .unwrap_or_else(|| Value::from(0));
+    object.insert("savedAt".to_string(), timestamp);
 }
 
 fn read_document(path: &Path) -> Result<AppDataDocument, String> {
@@ -336,12 +367,13 @@ mod tests {
 
     #[test]
     fn rejects_unknown_schema_versions() {
-        assert!(validate(document(6)).is_err());
+        assert!(validate(document(7)).is_err());
         assert!(validate(document(1)).is_err());
+        assert!(validate(document(CURRENT_SCHEMA_VERSION)).is_ok());
     }
 
     #[test]
-    fn migrates_v4_documents_to_v5() {
+    fn migrates_v4_documents_to_latest() {
         let mut doc = document(4);
         doc.workspaces = vec![json!({
             "id": "workspace-1",
@@ -358,6 +390,84 @@ mod tests {
         validate(migrated.clone()).expect("migrated document must validate");
         assert_eq!(migrated.schema_version, CURRENT_SCHEMA_VERSION);
         assert_eq!(migrated.last_workspace, None);
+        assert_eq!(migrated.workspaces[0]["savedAt"], 0);
+    }
+
+    #[test]
+    fn migrates_v5_workspaces_to_saved_at() {
+        let mut doc = document(5);
+        doc.workspaces = vec![
+            json!({
+                "id": "workspace-1735689600000",
+                "name": "Recent",
+                "configIds": ["ssh-prod"],
+                "activeIndex": 0,
+                "paneIndices": [0],
+                "activePaneIndex": 0,
+                "paneLayout": "columns",
+                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+            }),
+            json!({
+                "id": "workspace-42",
+                "name": "Synthetic",
+                "configIds": ["ssh-db"],
+                "activeIndex": 0,
+                "paneIndices": [0],
+                "activePaneIndex": 0,
+                "paneLayout": "columns",
+                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+            }),
+            json!({
+                "id": "legacy-workspace",
+                "name": "Legacy",
+                "configIds": ["ssh-web"],
+                "activeIndex": 0,
+                "paneIndices": [0],
+                "activePaneIndex": 0,
+                "paneLayout": "columns",
+                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+            }),
+        ];
+        doc.last_workspace = Some(json!({
+            "id": "workspace-1735776000000",
+            "name": "Last",
+            "configIds": ["ssh-prod"],
+            "activeIndex": 0,
+            "paneIndices": [0],
+            "activePaneIndex": 0,
+            "paneLayout": "columns",
+            "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+        }));
+
+        let migrated = migrate(doc);
+        validate(migrated.clone()).expect("migrated document must validate");
+        assert_eq!(migrated.schema_version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(migrated.workspaces[0]["savedAt"], 1_735_689_600_000_i64);
+        assert_eq!(migrated.workspaces[1]["savedAt"], 0);
+        assert_eq!(migrated.workspaces[2]["savedAt"], 0);
+        assert_eq!(
+            migrated.last_workspace.expect("last workspace")["savedAt"],
+            1_735_776_000_000_i64
+        );
+    }
+
+    #[test]
+    fn migration_keeps_existing_saved_at() {
+        let mut doc = document(5);
+        doc.workspaces = vec![json!({
+            "id": "workspace-1735689600000",
+            "name": "Recent",
+            "savedAt": 1_700_000_000_000_i64,
+            "configIds": ["ssh-prod"],
+            "activeIndex": 0,
+            "paneIndices": [0],
+            "activePaneIndex": 0,
+            "paneLayout": "columns",
+            "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+        })];
+
+        let migrated = migrate(doc);
+        assert_eq!(migrated.workspaces[0]["savedAt"], 1_700_000_000_000_i64);
     }
 
     #[test]
@@ -383,7 +493,8 @@ mod tests {
                 "paneIndices": [1],
                 "activePaneIndex": 0,
                 "paneLayout": "columns",
-                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 },
+                "savedAt": 0
             })
         );
     }
@@ -411,7 +522,8 @@ mod tests {
                 "paneIndices": [1],
                 "activePaneIndex": 0,
                 "paneLayout": "columns",
-                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 }
+                "paneSplitRatios": { "columnRatio": 0.5, "rowRatio": 0.5 },
+                "savedAt": 0
             })
         );
     }
