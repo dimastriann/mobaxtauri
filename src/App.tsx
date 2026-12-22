@@ -45,6 +45,7 @@ import {
   useSessionStore,
 } from './store/useSessionStore';
 import { useTerminalAppearanceStore } from './store/useTerminalAppearanceStore';
+import { useCredentialStore } from './store/useCredentialStore';
 import {
   DEFAULT_PANE_SPLIT_RATIOS,
   MAX_WORKSPACE_PANES,
@@ -101,7 +102,7 @@ function App() {
   const openTabs = useSessionStore((state) => state.openTabs);
   const openNewInstance = useSessionStore((state) => state.openNewInstance);
   const closeTab = useSessionStore((state) => state.closeTab);
-  const deleteSession = useSessionStore((state) => state.deleteSession);
+  const deleteSessions = useSessionStore((state) => state.deleteSessions);
   const updateSession = useSessionStore((state) => state.updateSession);
   const initialize = useSessionStore((state) => state.initialize);
   const addFolder = useSessionStore((state) => state.addFolder);
@@ -741,6 +742,37 @@ function App() {
     });
   };
 
+  const handleDeleteSessions = useCallback(
+    async (ids: string[]): Promise<boolean> => {
+      const state = useSessionStore.getState();
+      const targets = ids.filter((id) => {
+        if (!id || id === 'local') return false;
+        const session = state.sessions.find((entry) => entry.id === id);
+        return Boolean(session && !session.ephemeral);
+      });
+      if (targets.length === 0) return false;
+      const message =
+        targets.length === 1
+          ? t('sidebar.selection.deleteConfirmOne')
+          : t('sidebar.selection.deleteConfirm', { count: targets.length });
+      const confirmed = await ask(message, { title: t('common.delete'), kind: 'warning' });
+      if (!confirmed) return false;
+      const sshConfigIds = targets.filter(
+        (id) => state.sessions.find((entry) => entry.id === id)?.type === 'ssh',
+      );
+      deleteSessions(targets);
+      for (const id of sshConfigIds) {
+        try {
+          await useCredentialStore.getState().deleteCredential(id);
+        } catch (error) {
+          console.warn(`[APP] Failed to delete saved credential for ${id}:`, error);
+        }
+      }
+      return true;
+    },
+    [deleteSessions, t],
+  );
+
   const handleRestoreWorkspace = async (workspaceId: string) => {
     const state = useSessionStore.getState();
     const workspace = state.workspaces.find((entry) => entry.id === workspaceId);
@@ -955,6 +987,7 @@ function App() {
             onAddFolder={handleAddFolder}
             onSaveWorkspace={handleSaveWorkspace}
             onOpenWorkspaces={() => setWorkspacesOpen(true)}
+            onDeleteSessions={handleDeleteSessions}
             onAddSnippet={handleAddSnippet}
             onExecuteSnippet={(c) => {
               if (activeSessionId)
@@ -1235,10 +1268,10 @@ function App() {
                 icon={LuX}
                 label={t('app.deleteSession')}
                 color="red.fg"
-                onClick={async () => {
+                onClick={() => {
                   const id = sidebarMenu.id!;
                   setSidebarMenu(null);
-                  if (await ask(t('common.delete'))) deleteSession(id);
+                  void handleDeleteSessions([id]);
                 }}
               />
             </>

@@ -290,6 +290,17 @@ export const id: Record<TranslationKey, string> = {
   'sidebar.saveWorkspace': 'Simpan tab saat ini sebagai ruang kerja',
   'sidebar.openWorkspaces': 'Buka pustaka ruang kerja ({count} tersimpan)',
   'sidebar.openWorkspacesTitle': 'Pustaka ruang kerja',
+  'sidebar.selection.toolbar': 'Aksi sesi terpilih',
+  'sidebar.selection.count': '{count} dipilih',
+  'sidebar.selection.moveTo': 'Pindahkan ke…',
+  'sidebar.selection.moveToAria': 'Pindahkan sesi terpilih ke folder',
+  'sidebar.selection.delete': 'Hapus',
+  'sidebar.selection.clear': 'Bersihkan',
+  'sidebar.selection.selectSession': 'Pilih sesi {name}',
+  'sidebar.selection.deleteConfirmOne':
+    'Hapus sesi ini? Kredensial tersimpan dan referensi ruang kerja akan dihapus.',
+  'sidebar.selection.deleteConfirm':
+    'Hapus {count} sesi terpilih? Kredensial tersimpan dan referensi ruang kerja akan dihapus.',
   'sidebar.importBookmarks': 'Impor Bookmark',
   'sidebar.exportBookmarks': 'Ekspor Bookmark',
   'sidebar.newSession': 'Sesi Baru',

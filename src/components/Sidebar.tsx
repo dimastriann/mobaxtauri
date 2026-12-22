@@ -44,6 +44,7 @@ import ForwardSidebar from './ForwardSidebar';
 import OSIcon from './OSIcon';
 import { Tooltip } from './ui/tooltip';
 import { useTranslation } from '../store/useLocaleStore';
+import { pruneSelection, selectRange, toggleSelectedId } from '../utils/sessionSelection';
 
 type SidebarMenuType = 'folder' | 'session' | 'empty' | 'snippet' | 'input' | 'import';
 
@@ -65,6 +66,11 @@ interface SessionItemProps {
   onContextMenu: (e: React.MouseEvent, id: string, name: string) => void;
   onOpen: () => void;
   onOpenNew: () => void;
+  selectable?: boolean;
+  selected?: boolean;
+  selectionActive?: boolean;
+  onToggleSelect?: () => void;
+  onSelectClick?: (event: React.MouseEvent) => void;
 }
 
 const SessionItem: React.FC<SessionItemProps> = ({
@@ -75,6 +81,11 @@ const SessionItem: React.FC<SessionItemProps> = ({
   onContextMenu,
   onOpen,
   onOpenNew,
+  selectable = false,
+  selected = false,
+  selectionActive = false,
+  onToggleSelect,
+  onSelectClick,
 }) => {
   const { t } = useTranslation();
   let tagColorStr = 'transparent';
@@ -104,10 +115,51 @@ const SessionItem: React.FC<SessionItemProps> = ({
       role="button"
       title={session.notes?.trim() || undefined}
       aria-label={`${isOpen ? t('sidebar.activateSession', { name: session.name }) : t('sidebar.connectSession', { name: session.name })} (${t('sidebar.newConnectionHint')})`}
+      onClick={(event) => {
+        if (!selectable) return;
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+          event.preventDefault();
+          onSelectClick?.(event);
+        }
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') onOpen();
+        else if (e.key === ' ' && selectable) {
+          e.preventDefault();
+          onToggleSelect?.();
+        }
       }}
     >
+      {selectable && (
+        <Box
+          display="flex"
+          alignItems="center"
+          justifyContent="center"
+          w="14px"
+          flexShrink={0}
+          css={{
+            opacity: selected || selectionActive ? 1 : 0,
+            transition: 'opacity 0.12s ease',
+            'div:hover > &': { opacity: 1 },
+            '&:focus-within': { opacity: 1 },
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={selected}
+            aria-label={t('sidebar.selection.selectSession', { name: session.name })}
+            onClick={(event) => event.stopPropagation()}
+            onChange={() => onToggleSelect?.()}
+            style={{
+              accentColor: 'var(--chakra-colors-brand-500)',
+              cursor: 'pointer',
+              margin: 0,
+              width: '12px',
+              height: '12px',
+            }}
+          />
+        </Box>
+      )}
       <OSIcon
         os={session.type === 'ssh' ? session.os : 'local'}
         boxSize={3.5}
@@ -132,6 +184,7 @@ interface SessionsTabProps {
   onAddFolder: () => void;
   onSaveWorkspace: () => void;
   onOpenWorkspaces: () => void;
+  onDeleteSessions: (ids: string[]) => Promise<boolean>;
   onContextMenu: (e: React.MouseEvent, type: SidebarMenuType, id?: string, name?: string) => void;
   handleExport: () => void;
   handleDropOnFolder: (e: React.DragEvent, folderId: string | null) => void;
@@ -151,6 +204,7 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
   onAddFolder,
   onSaveWorkspace,
   onOpenWorkspaces,
+  onDeleteSessions,
   onContextMenu,
   handleExport,
   handleDropOnFolder,
@@ -182,6 +236,86 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
   );
   const activeSession = sessions.find((session) => session.id === activeSessionId);
   const activeConfigId = activeSession ? sessionConfigId(activeSession) : null;
+  const moveSessionsToFolder = useSessionStore((state) => state.moveSessionsToFolder);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [selectionAnchor, setSelectionAnchor] = useState<string | null>(null);
+
+  const selectableIds: string[] = [];
+  for (const folder of folders) {
+    if (folder.isCollapsed && !normalizedQuery) continue;
+    for (const session of filteredSessions) {
+      if (session.id !== 'local' && session.folderId === folder.id) {
+        selectableIds.push(session.id);
+      }
+    }
+  }
+  for (const session of filteredSessions) {
+    if (
+      session.id !== 'local' &&
+      (!session.folderId || !folders.some((folder) => folder.id === session.folderId))
+    ) {
+      selectableIds.push(session.id);
+    }
+  }
+  const selectableKey = selectableIds.join('\u0000');
+  const [selectionSourceKey, setSelectionSourceKey] = useState(selectableKey);
+  if (selectionSourceKey !== selectableKey) {
+    setSelectionSourceKey(selectableKey);
+    const pruned = pruneSelection(selectedIds, selectableIds);
+    if (pruned.size !== selectedIds.size) setSelectedIds(pruned);
+    if (selectionAnchor && !pruned.has(selectionAnchor)) setSelectionAnchor(null);
+  }
+  const selectedInView = pruneSelection(selectedIds, selectableIds);
+  const selectionCount = selectedInView.size;
+
+  useEffect(() => {
+    if (selectionCount === 0) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setSelectedIds(new Set());
+      setSelectionAnchor(null);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [selectionCount]);
+
+  const toggleSelection = (id: string) => {
+    if (!selectableIds.includes(id)) return;
+    const next = toggleSelectedId(selectedInView, id);
+    setSelectedIds(next);
+    if (next.has(id)) setSelectionAnchor(id);
+    else if (selectionAnchor === id) setSelectionAnchor(null);
+  };
+
+  const handleRowSelectClick = (id: string, event: React.MouseEvent) => {
+    if (!selectableIds.includes(id)) return;
+    if (event.shiftKey) {
+      const anchor =
+        selectionAnchor && selectableIds.includes(selectionAnchor) ? selectionAnchor : null;
+      setSelectedIds(selectRange(selectableIds, anchor, id));
+      if (!anchor) setSelectionAnchor(id);
+      return;
+    }
+    toggleSelection(id);
+  };
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+    setSelectionAnchor(null);
+  };
+
+  const handleMoveSelection = (value: string) => {
+    if (!value || selectedInView.size === 0) return;
+    const folderId = value === '__uncategorized' ? null : value;
+    moveSessionsToFolder([...selectedInView], folderId);
+    clearSelection();
+  };
+
+  const handleDeleteSelection = async () => {
+    if (selectedInView.size === 0) return;
+    const deleted = await onDeleteSessions([...selectedInView]);
+    if (deleted) clearSelection();
+  };
 
   useEffect(() => {
     const focusSearch = () => searchInputRef.current?.focus();
@@ -322,6 +456,73 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
         )}
       </HStack>
 
+      {selectionCount > 0 && (
+        <HStack
+          mx={2}
+          mb={2}
+          px={2}
+          py={1.5}
+          gap={1.5}
+          flexWrap="wrap"
+          borderRadius="8px"
+          bg="brand.subtle"
+          border="1px solid"
+          borderColor="border.subtle"
+          role="region"
+          aria-label={t('sidebar.selection.toolbar')}
+        >
+          <Text fontSize="11px" fontWeight={600} color="fg" flex={1} minW="70px">
+            {t('sidebar.selection.count', { count: selectionCount })}
+          </Text>
+          <select
+            aria-label={t('sidebar.selection.moveToAria')}
+            value=""
+            onChange={(event) => handleMoveSelection(event.target.value)}
+            style={{
+              height: '24px',
+              maxWidth: '118px',
+              borderRadius: '6px',
+              border: '1px solid var(--chakra-colors-border-subtle)',
+              background: 'var(--chakra-colors-bg-panel)',
+              color: 'inherit',
+              fontSize: '10.5px',
+              padding: '0 6px',
+            }}
+          >
+            <option value="" disabled>
+              {t('sidebar.selection.moveTo')}
+            </option>
+            <option value="__uncategorized">{t('session.uncategorized')}</option>
+            {folders.map((folder) => (
+              <option key={folder.id} value={folder.id}>
+                {folder.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="xs"
+            h="24px"
+            px="8px"
+            fontSize="10.5px"
+            variant="subtle"
+            colorPalette="red"
+            onClick={() => void handleDeleteSelection()}
+          >
+            {t('sidebar.selection.delete')}
+          </Button>
+          <Button
+            size="xs"
+            h="24px"
+            px="8px"
+            fontSize="10.5px"
+            variant="ghost"
+            onClick={clearSelection}
+          >
+            {t('sidebar.selection.clear')}
+          </Button>
+        </HStack>
+      )}
+
       <VStack
         align="stretch"
         flex={1}
@@ -399,6 +600,11 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
                           onContextMenu={(e, id, name) => onContextMenu(e, 'session', id, name)}
                           onOpen={() => openConfig(session.id)}
                           onOpenNew={() => openNewInstance(session.id)}
+                          selectable={session.id !== 'local'}
+                          selected={selectedInView.has(session.id)}
+                          selectionActive={selectionCount > 0}
+                          onToggleSelect={() => toggleSelection(session.id)}
+                          onSelectClick={(event) => handleRowSelectClick(session.id, event)}
                         />
                       ))}
                     </VStack>
@@ -421,6 +627,11 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
                   onContextMenu={(e, id, name) => onContextMenu(e, 'session', id, name)}
                   onOpen={() => openConfig(session.id)}
                   onOpenNew={() => openNewInstance(session.id)}
+                  selectable={session.id !== 'local'}
+                  selected={selectedInView.has(session.id)}
+                  selectionActive={selectionCount > 0}
+                  onToggleSelect={() => toggleSelection(session.id)}
+                  onSelectClick={(event) => handleRowSelectClick(session.id, event)}
                 />
               ))}
             {localSession && (
@@ -552,6 +763,7 @@ interface SidebarProps {
   onAddFolder: () => void;
   onSaveWorkspace: () => void;
   onOpenWorkspaces: () => void;
+  onDeleteSessions: (ids: string[]) => Promise<boolean>;
   onAddSnippet: () => void;
   onExecuteSnippet: (command: string) => void;
   onContextMenu: (
@@ -647,6 +859,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   onAddFolder,
   onSaveWorkspace,
   onOpenWorkspaces,
+  onDeleteSessions,
   onAddSnippet,
   onExecuteSnippet,
   onContextMenu,
@@ -818,6 +1031,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             onAddFolder={onAddFolder}
             onSaveWorkspace={onSaveWorkspace}
             onOpenWorkspaces={onOpenWorkspaces}
+            onDeleteSessions={onDeleteSessions}
             onContextMenu={onContextMenu}
             handleExport={handleExport}
             handleDropOnFolder={handleDropOnFolder}

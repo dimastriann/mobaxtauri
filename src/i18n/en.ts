@@ -293,6 +293,17 @@ export const en = {
   'sidebar.saveWorkspace': 'Save current tabs as workspace',
   'sidebar.openWorkspaces': 'Open workspace library ({count} saved)',
   'sidebar.openWorkspacesTitle': 'Workspace library',
+  'sidebar.selection.toolbar': 'Selected sessions actions',
+  'sidebar.selection.count': '{count} selected',
+  'sidebar.selection.moveTo': 'Move to…',
+  'sidebar.selection.moveToAria': 'Move selected sessions to folder',
+  'sidebar.selection.delete': 'Delete',
+  'sidebar.selection.clear': 'Clear',
+  'sidebar.selection.selectSession': 'Select session {name}',
+  'sidebar.selection.deleteConfirmOne':
+    'Delete this session? Its saved credentials and workspace references are removed.',
+  'sidebar.selection.deleteConfirm':
+    'Delete {count} selected sessions? Their saved credentials and workspace references are removed.',
   'sidebar.importBookmarks': 'Import Bookmarks',
   'sidebar.exportBookmarks': 'Export Bookmarks',
   'sidebar.newSession': 'New Session',
