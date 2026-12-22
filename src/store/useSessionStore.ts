@@ -168,6 +168,7 @@ interface SessionState {
   upsertSession: (session: Session) => void;
   updateSession: (id: string, updates: Partial<Session>) => void;
   deleteSession: (id: string) => void;
+  deleteSessions: (ids: string[]) => void;
   updateSessionStatus: (id: string, status: SessionStatus, error?: string) => void;
   updateLastActivity: (id: string) => void;
   updateSessionHealth: (id: string, health: NonNullable<Session['health']>) => void;
@@ -194,6 +195,7 @@ interface SessionState {
   deleteFolder: (id: string) => void;
   toggleFolderCollapse: (id: string) => void;
   moveSessionToFolder: (sessionId: string, folderId: string | null) => void;
+  moveSessionsToFolder: (ids: string[], folderId: string | null) => void;
 
   // Persistence
   loadSessions: () => Promise<void>;
@@ -344,21 +346,29 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   deleteSession: (id) => {
+    get().deleteSessions([id]);
+  },
+
+  deleteSessions: (ids) => {
+    const targets = new Set(ids.filter((id) => id && id !== 'local'));
+    if (targets.size === 0) return;
     const current = get();
-    const configuredInstances = new Set(
+    const configIds = current.sessions
+      .filter((session) => !session.ephemeral && targets.has(session.id))
+      .map((session) => session.id);
+    if (configIds.length === 0) return;
+    const configIdSet = new Set(configIds);
+    const removedIds = new Set(
       current.sessions
-        .filter((session) => session.id === id || session.configId === id)
+        .filter(
+          (session) =>
+            configIdSet.has(session.id) || (session.configId && configIdSet.has(session.configId)),
+        )
         .map((session) => session.id),
     );
-    configuredInstances.add(id);
-    disconnectSshInstances(current.sessions, configuredInstances);
+    for (const configId of configIds) removedIds.add(configId);
+    disconnectSshInstances(current.sessions, removedIds);
     set((state) => {
-      const removedIds = new Set(
-        state.sessions
-          .filter((session) => session.id === id || session.configId === id)
-          .map((session) => session.id),
-      );
-      removedIds.add(id);
       const newSessions = state.sessions.filter((session) => !removedIds.has(session.id));
       const newTabs = state.openTabs.filter((tabId) => !removedIds.has(tabId));
       const newActive =
@@ -369,7 +379,12 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         sessions: newSessions,
         openTabs: newTabs,
         activeSessionId: newActive,
-        workspaces: state.workspaces.map((workspace) => removeConfigFromPaneLayout(workspace, id)),
+        workspaces: state.workspaces.map((workspace) =>
+          configIds.reduce(
+            (currentWorkspace, configId) => removeConfigFromPaneLayout(currentWorkspace, configId),
+            workspace,
+          ),
+        ),
       };
     });
     get().scheduleSave();
@@ -535,8 +550,18 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   moveSessionToFolder: (sessionId, folderId) => {
+    get().moveSessionsToFolder([sessionId], folderId);
+  },
+
+  moveSessionsToFolder: (ids, folderId) => {
+    const targets = new Set(ids.filter((id) => id && id !== 'local'));
+    if (targets.size === 0) return;
+    const movable = get().sessions.some((session) => !session.ephemeral && targets.has(session.id));
+    if (!movable) return;
     set((state) => ({
-      sessions: state.sessions.map((s) => (s.id === sessionId ? { ...s, folderId } : s)),
+      sessions: state.sessions.map((session) =>
+        !session.ephemeral && targets.has(session.id) ? { ...session, folderId } : session,
+      ),
     }));
     get().scheduleSave();
   },

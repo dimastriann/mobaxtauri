@@ -390,3 +390,118 @@ describe('workspace management', () => {
     expect(consumeManualConnect('local')).toBe(false);
   });
 });
+
+describe('batch session actions', () => {
+  beforeEach(() => {
+    useSessionStore.setState({
+      sessions: [
+        { id: 'local', name: 'Local Terminal', type: 'local', status: 'connected' },
+        {
+          id: 'ssh-prod',
+          name: 'Production',
+          type: 'ssh',
+          host: 'prod',
+          user: 'root',
+          status: 'connected',
+          folderId: 'folder-a',
+        },
+        {
+          id: 'ssh-db',
+          name: 'Database',
+          type: 'ssh',
+          host: 'db',
+          user: 'root',
+          status: 'disconnected',
+          folderId: 'folder-a',
+        },
+        {
+          id: 'instance-1',
+          name: 'Production',
+          type: 'ssh',
+          host: 'prod',
+          user: 'root',
+          configId: 'ssh-prod',
+          ephemeral: true,
+          status: 'connected',
+        },
+        {
+          id: 'quick-1',
+          name: 'quick',
+          type: 'ssh',
+          host: 'quick',
+          user: 'root',
+          configId: 'quick-1',
+          ephemeral: true,
+          status: 'disconnected',
+        },
+      ],
+      openTabs: ['local', 'ssh-prod', 'instance-1', 'ssh-db', 'quick-1'],
+      activeSessionId: 'ssh-prod',
+      folders: [
+        { id: 'folder-a', name: 'A', isCollapsed: false },
+        { id: 'folder-b', name: 'B', isCollapsed: false },
+      ],
+      workspaces: [],
+    });
+  });
+
+  it('moves only selected saved configs and ignores local, ephemeral, and unknown ids', () => {
+    useSessionStore
+      .getState()
+      .moveSessionsToFolder(['ssh-prod', 'ssh-db', 'local', 'instance-1', 'missing'], 'folder-b');
+
+    const state = useSessionStore.getState();
+    expect(state.sessions.find((session) => session.id === 'ssh-prod')?.folderId).toBe('folder-b');
+    expect(state.sessions.find((session) => session.id === 'ssh-db')?.folderId).toBe('folder-b');
+    expect(state.sessions.find((session) => session.id === 'local')?.folderId).toBeUndefined();
+    expect(state.sessions.find((session) => session.id === 'instance-1')?.folderId).toBeUndefined();
+    expect(state.activeSessionId).toBe('ssh-prod');
+  });
+
+  it('deletes configs with their instances, repairs workspaces, and keeps unrelated sessions', () => {
+    useSessionStore.setState({
+      workspaces: [
+        {
+          id: 'workspace-1735689600000',
+          name: 'Mix',
+          configIds: ['ssh-prod', 'ssh-db'],
+          activeIndex: 0,
+          paneIndices: [0, 1],
+          activePaneIndex: 0,
+          paneLayout: 'columns',
+          paneSplitRatios: { columnRatio: 0.5, rowRatio: 0.5 },
+          savedAt: 1_735_689_600_000,
+        },
+      ],
+    });
+
+    useSessionStore.getState().deleteSessions(['ssh-prod', 'local', 'missing']);
+
+    const state = useSessionStore.getState();
+    expect(state.sessions.map((session) => session.id)).toEqual(['local', 'ssh-db', 'quick-1']);
+    expect(state.openTabs).toEqual(['local', 'ssh-db', 'quick-1']);
+    expect(state.activeSessionId).toBe('quick-1');
+    expect(state.workspaces[0].configIds).toEqual(['ssh-db']);
+    expect(state.workspaces[0].paneIndices).toEqual([0]);
+  });
+
+  it('falls back to the local tab when every open tab is deleted', () => {
+    useSessionStore.setState({
+      openTabs: ['local', 'ssh-prod', 'ssh-db'],
+      activeSessionId: 'ssh-prod',
+    });
+
+    useSessionStore.getState().deleteSessions(['ssh-prod', 'ssh-db']);
+
+    const state = useSessionStore.getState();
+    expect(state.openTabs).toEqual(['local']);
+    expect(state.activeSessionId).toBe('local');
+  });
+
+  it('ignores empty or local-only delete requests without removing sessions', () => {
+    const before = useSessionStore.getState().sessions;
+    useSessionStore.getState().deleteSessions([]);
+    useSessionStore.getState().deleteSessions(['local', 'missing']);
+    expect(useSessionStore.getState().sessions).toBe(before);
+  });
+});
