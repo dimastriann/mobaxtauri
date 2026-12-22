@@ -752,6 +752,33 @@ export const id: Record<TranslationKey, string> = {
   'ssh.sessionLogs.clearConfirm': 'Hapus semua {count} file log sesi?',
   'ssh.sessionLogs.cleared': '{count} file log sesi dihapus.',
 
+  'workspaces.title': 'Ruang Kerja',
+  'workspaces.subtitle': 'Tata letak tersimpan dengan pratinjau tab',
+  'workspaces.saveCurrent': 'Simpan tata letak saat ini',
+  'workspaces.footerHint':
+    'Pemulihan membuka kembali tab tersimpan dalam keadaan terputus; hubungkan tiap tab saat siap.',
+  'workspaces.search': 'Cari ruang kerja…',
+  'workspaces.emptyTitle': 'Belum ada ruang kerja tersimpan',
+  'workspaces.emptyHint': 'Simpan tab dan tata letak panel saat ini untuk dibuka kembali nanti.',
+  'workspaces.noResults': 'Tidak ada ruang kerja yang cocok dengan pencarian ini.',
+  'workspaces.restore': 'Pulihkan',
+  'workspaces.restoreNamed': 'Pulihkan ruang kerja {name}',
+  'workspaces.renameNamed': 'Ganti nama ruang kerja {name}',
+  'workspaces.duplicateNamed': 'Duplikat ruang kerja {name}',
+  'workspaces.deleteNamed': 'Hapus ruang kerja {name}',
+  'workspaces.renameTitle': 'Ganti Nama Ruang Kerja',
+  'workspaces.nameLabel': 'Nama Ruang Kerja',
+  'workspaces.copyName': '{name} (salinan)',
+  'workspaces.deleteConfirm': 'Hapus ruang kerja "{name}"?',
+  'workspaces.layout.columns': 'Kolom',
+  'workspaces.layout.rows': 'Baris',
+  'workspaces.layout.grid': 'Grid',
+  'workspaces.paneCountOne': '1 panel',
+  'workspaces.paneCount': '{count} panel',
+  'workspaces.missingProfileOne': '1 profil hilang',
+  'workspaces.missingProfiles': '{count} profil hilang',
+  'workspaces.missingTitle': 'Profil hilang: {names}',
+
   'terminal.applyNote':
     'Perubahan tema dan font langsung berlaku. Jumlah baris gulir berlaku untuk sesi terminal baru.',
 };

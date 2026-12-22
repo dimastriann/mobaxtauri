@@ -15,6 +15,8 @@ interface PromptField {
   key: string;
   label: string;
   placeholder?: string;
+  /** Pre-filled value when the prompt opens. */
+  defaultValue?: string;
   /** Render as a masked input (passwords, secrets). */
   type?: 'text' | 'password';
 }
@@ -42,9 +44,9 @@ const PromptModal: React.FC<PromptModalProps> = ({ isOpen, title, fields, onConf
   if (prevIsOpen !== isOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
-      const empty: Record<string, string> = {};
-      fields.forEach((f) => (empty[f.key] = ''));
-      setValues(empty);
+      const initial: Record<string, string> = {};
+      fields.forEach((f) => (initial[f.key] = f.defaultValue ?? ''));
+      setValues(initial);
     }
   }
 

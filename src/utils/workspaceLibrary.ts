@@ -90,3 +90,15 @@ export function sortWorkspaces(workspaces: readonly Workspace[]): Workspace[] {
     .sort((a, b) => b.workspace.savedAt - a.workspace.savedAt || a.index - b.index)
     .map(({ workspace }) => workspace);
 }
+
+export function formatWorkspaceSavedAt(savedAt: number, now: number, locale = 'en'): string {
+  if (!Number.isFinite(savedAt) || savedAt <= 0) return '';
+  const deltaMs = savedAt - now;
+  const absMs = Math.abs(deltaMs);
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  if (absMs < 60_000) return formatter.format(Math.round(deltaMs / 1000), 'second');
+  if (absMs < 3_600_000) return formatter.format(Math.round(deltaMs / 60_000), 'minute');
+  if (absMs < 86_400_000) return formatter.format(Math.round(deltaMs / 3_600_000), 'hour');
+  if (absMs < 604_800_000) return formatter.format(Math.round(deltaMs / 86_400_000), 'day');
+  return new Date(savedAt).toLocaleDateString(locale);
+}

@@ -756,6 +756,33 @@ export const en = {
   'ssh.sessionLogs.clearConfirm': 'Delete all {count} session log file(s)?',
   'ssh.sessionLogs.cleared': 'Deleted {count} session log file(s).',
 
+  'workspaces.title': 'Workspaces',
+  'workspaces.subtitle': 'Saved layouts with live tab previews',
+  'workspaces.saveCurrent': 'Save current layout',
+  'workspaces.footerHint':
+    'Restoring reopens saved tabs disconnected; connect each tab when ready.',
+  'workspaces.search': 'Search workspaces…',
+  'workspaces.emptyTitle': 'No saved workspaces',
+  'workspaces.emptyHint': 'Save the current tabs and pane layout to reopen this workspace later.',
+  'workspaces.noResults': 'No workspaces match this search.',
+  'workspaces.restore': 'Restore',
+  'workspaces.restoreNamed': 'Restore workspace {name}',
+  'workspaces.renameNamed': 'Rename workspace {name}',
+  'workspaces.duplicateNamed': 'Duplicate workspace {name}',
+  'workspaces.deleteNamed': 'Delete workspace {name}',
+  'workspaces.renameTitle': 'Rename Workspace',
+  'workspaces.nameLabel': 'Workspace Name',
+  'workspaces.copyName': '{name} (copy)',
+  'workspaces.deleteConfirm': 'Delete workspace "{name}"?',
+  'workspaces.layout.columns': 'Columns',
+  'workspaces.layout.rows': 'Rows',
+  'workspaces.layout.grid': 'Grid',
+  'workspaces.paneCountOne': '1 pane',
+  'workspaces.paneCount': '{count} panes',
+  'workspaces.missingProfileOne': '1 missing profile',
+  'workspaces.missingProfiles': '{count} missing profiles',
+  'workspaces.missingTitle': 'Missing profiles: {names}',
+
   'terminal.applyNote':
     'Theme and font changes apply immediately. Scrollback applies to new terminal sessions.',
 } as const;

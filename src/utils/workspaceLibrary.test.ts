@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Session, Workspace } from '../store/useSessionStore';
-import { sortWorkspaces, workspaceView } from './workspaceLibrary';
+import { formatWorkspaceSavedAt, sortWorkspaces, workspaceView } from './workspaceLibrary';
 
 const sessions: Session[] = [
   { id: 'local', name: 'Local Terminal', type: 'local', status: 'connected' },
@@ -113,5 +113,25 @@ describe('sortWorkspaces', () => {
       'd',
       'a',
     ]);
+  });
+});
+
+describe('formatWorkspaceSavedAt', () => {
+  const now = new Date('2026-01-10T12:00:00Z').getTime();
+
+  it('formats relative recent saves', () => {
+    expect(formatWorkspaceSavedAt(now - 2 * 3_600_000, now, 'en')).toBe('2 hours ago');
+    expect(formatWorkspaceSavedAt(now - 5 * 60_000, now, 'en')).toBe('5 minutes ago');
+  });
+
+  it('returns an empty label for missing timestamps', () => {
+    expect(formatWorkspaceSavedAt(0, now, 'en')).toBe('');
+    expect(formatWorkspaceSavedAt(Number.NaN, now, 'en')).toBe('');
+  });
+
+  it('falls back to a locale date for old saves', () => {
+    const label = formatWorkspaceSavedAt(now - 30 * 86_400_000, now, 'en');
+    expect(label).not.toBe('');
+    expect(label).toContain('2025');
   });
 });
