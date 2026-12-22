@@ -1,7 +1,9 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { SidebarPanelTabs } from './Sidebar';
+import Sidebar, { SidebarPanelTabs } from './Sidebar';
 import { Provider } from './ui/provider';
+import { useSessionStore } from '../store/useSessionStore';
+import { useLocaleStore } from '../store/useLocaleStore';
 
 describe('SidebarPanelTabs', () => {
   it('renders all four panels with accessible names', () => {
@@ -41,5 +43,67 @@ describe('SidebarPanelTabs', () => {
     expect(screen.queryByText('Sessions')).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Sessions' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'SFTP' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('Sidebar workspace entry', () => {
+  it('opens the workspace library with its saved count and keeps the save action', () => {
+    useLocaleStore.setState({ locale: 'en' });
+    useSessionStore.setState({
+      sessions: [{ id: 'local', name: 'Local Terminal', type: 'local', status: 'connected' }],
+      folders: [],
+      snippets: [],
+      workspaces: [
+        {
+          id: 'workspace-1',
+          name: 'Ops',
+          configIds: ['local'],
+          activeIndex: 0,
+          paneIndices: [0],
+          activePaneIndex: 0,
+          paneLayout: 'columns',
+          paneSplitRatios: { columnRatio: 0.5, rowRatio: 0.5 },
+          savedAt: 1_735_689_600_000,
+        },
+        {
+          id: 'workspace-2',
+          name: 'Web',
+          configIds: ['local'],
+          activeIndex: 0,
+          paneIndices: [0],
+          activePaneIndex: 0,
+          paneLayout: 'columns',
+          paneSplitRatios: { columnRatio: 0.5, rowRatio: 0.5 },
+          savedAt: 1_735_689_700_000,
+        },
+      ],
+      openTabs: ['local'],
+      activeSessionId: 'local',
+      isLoading: false,
+    });
+    const onOpenWorkspaces = vi.fn();
+    const onSaveWorkspace = vi.fn();
+    render(
+      <Provider>
+        <Sidebar
+          collapsed={false}
+          onToggleCollapse={vi.fn()}
+          sidebarTab="sessions"
+          setSidebarTab={vi.fn()}
+          onNewSession={vi.fn()}
+          onAddFolder={vi.fn()}
+          onSaveWorkspace={onSaveWorkspace}
+          onOpenWorkspaces={onOpenWorkspaces}
+          onAddSnippet={vi.fn()}
+          onExecuteSnippet={vi.fn()}
+          onContextMenu={vi.fn()}
+        />
+      </Provider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open workspace library (2 saved)' }));
+    expect(onOpenWorkspaces).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Save current tabs as workspace' }));
+    expect(onSaveWorkspace).toHaveBeenCalledOnce();
   });
 });

@@ -26,7 +26,6 @@ import {
   LuX,
   LuLayers,
   LuSave,
-  LuTrash2,
   LuListTree,
   LuFolderTree,
   LuNetwork,
@@ -132,7 +131,7 @@ interface SessionsTabProps {
   onNewSession: () => void;
   onAddFolder: () => void;
   onSaveWorkspace: () => void;
-  onRestoreWorkspace: (workspaceId: string) => void;
+  onOpenWorkspaces: () => void;
   onContextMenu: (e: React.MouseEvent, type: SidebarMenuType, id?: string, name?: string) => void;
   handleExport: () => void;
   handleDropOnFolder: (e: React.DragEvent, folderId: string | null) => void;
@@ -151,7 +150,7 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
   onNewSession,
   onAddFolder,
   onSaveWorkspace,
-  onRestoreWorkspace,
+  onOpenWorkspaces,
   onContextMenu,
   handleExport,
   handleDropOnFolder,
@@ -175,7 +174,6 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
   const localSession = filteredSessions.find((s) => s.id === 'local');
   const hasResults = filteredSessions.length > 0;
   const workspaces = useSessionStore((state) => state.workspaces);
-  const deleteWorkspace = useSessionStore((state) => state.deleteWorkspace);
   const openConfigIds = new Set(
     openTabs
       .map((tabId) => sessions.find((session) => session.id === tabId))
@@ -239,60 +237,52 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
 
       {!normalizedQuery && (
         <Box px={2} pb={2}>
-          <HStack px={1} pb={1} justify="space-between">
-            <HStack gap={1.5} color="fg.subtle">
-              <LuLayers size={12} />
-              <Text fontSize="10px" fontWeight="bold" letterSpacing="0.05em">
-                {t('sidebar.workspaces')}
-              </Text>
-            </HStack>
+          <HStack gap={1}>
+            <Button
+              size="xs"
+              flex={1}
+              minW={0}
+              h="28px"
+              px="8px"
+              variant="subtle"
+              justifyContent="space-between"
+              aria-label={t('sidebar.openWorkspaces', { count: workspaces.length })}
+              title={t('sidebar.openWorkspacesTitle')}
+              onClick={onOpenWorkspaces}
+            >
+              <HStack gap={1.5} minW={0}>
+                <LuLayers size={12} />
+                <Text fontSize="10px" fontWeight="bold" letterSpacing="0.05em" truncate>
+                  {t('sidebar.workspaces')}
+                </Text>
+              </HStack>
+              <Box
+                as="span"
+                fontSize="10px"
+                fontWeight={600}
+                color="fg.muted"
+                bg="bg.panel"
+                border="1px solid"
+                borderColor="border.subtle"
+                borderRadius="full"
+                px="6px"
+                lineHeight="1.5"
+              >
+                {workspaces.length}
+              </Box>
+            </Button>
             <IconButton
               aria-label={t('sidebar.saveWorkspace')}
               title={t('sidebar.saveWorkspace')}
-              size="2xs"
+              size="xs"
+              h="28px"
+              w="28px"
               variant="ghost"
               onClick={onSaveWorkspace}
             >
               <LuSave size={12} />
             </IconButton>
           </HStack>
-          {workspaces.length === 0 ? (
-            <Text px={1} fontSize="10px" color="fg.subtle">
-              {t('sidebar.saveWorkspaceHint')}
-            </Text>
-          ) : (
-            workspaces.map((workspace) => (
-              <HStack
-                key={workspace.id}
-                px={2}
-                py={1.5}
-                borderRadius="6px"
-                cursor="pointer"
-                _hover={{ bg: 'bg.emphasized' }}
-                onClick={() => onRestoreWorkspace(workspace.id)}
-              >
-                <LuLayers size={13} />
-                <Text flex={1} minW={0} fontSize="12px" lineClamp={1}>
-                  {workspace.name}
-                </Text>
-                <Text fontSize="10px" color="fg.subtle">
-                  {workspace.configIds.length}
-                </Text>
-                <IconButton
-                  aria-label={t('sidebar.deleteWorkspace', { name: workspace.name })}
-                  size="2xs"
-                  variant="ghost"
-                  color="fg.muted"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    deleteWorkspace(workspace.id);
-                  }}
-                >
-                  <LuTrash2 size={11} />
-                </IconButton>
-              </HStack>
-            ))
-          )}
         </Box>
       )}
 
@@ -561,7 +551,7 @@ interface SidebarProps {
   onNewSession: () => void;
   onAddFolder: () => void;
   onSaveWorkspace: () => void;
-  onRestoreWorkspace: (workspaceId: string) => void;
+  onOpenWorkspaces: () => void;
   onAddSnippet: () => void;
   onExecuteSnippet: (command: string) => void;
   onContextMenu: (
@@ -656,7 +646,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   onNewSession,
   onAddFolder,
   onSaveWorkspace,
-  onRestoreWorkspace,
+  onOpenWorkspaces,
   onAddSnippet,
   onExecuteSnippet,
   onContextMenu,
@@ -827,7 +817,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             onNewSession={onNewSession}
             onAddFolder={onAddFolder}
             onSaveWorkspace={onSaveWorkspace}
-            onRestoreWorkspace={onRestoreWorkspace}
+            onOpenWorkspaces={onOpenWorkspaces}
             onContextMenu={onContextMenu}
             handleExport={handleExport}
             handleDropOnFolder={handleDropOnFolder}

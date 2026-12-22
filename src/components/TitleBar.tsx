@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, HStack, Icon, Input, IconButton } from '@chakra-ui/react';
 import { Tooltip } from './ui/tooltip';
-import { LuMonitor } from 'react-icons/lu';
+import { LuLayers, LuMonitor } from 'react-icons/lu';
 import { ColorModeButton } from './ui/color-mode';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { useSessionStore } from '../store/useSessionStore';
@@ -20,6 +20,7 @@ interface TitleBarProps {
   onOpenLocalProfile: (profile: LocalShellOption) => void;
   onCustomLocalShell: () => void;
   onNewSession: () => void;
+  onOpenWorkspaces: () => void;
 }
 
 const TitleBar: React.FC<TitleBarProps> = ({
@@ -32,6 +33,7 @@ const TitleBar: React.FC<TitleBarProps> = ({
   onOpenLocalProfile,
   onCustomLocalShell,
   onNewSession,
+  onOpenWorkspaces,
 }) => {
   const { t } = useTranslation();
   return (
@@ -72,6 +74,17 @@ const TitleBar: React.FC<TitleBarProps> = ({
           onCustomShell={onCustomLocalShell}
           onNewSession={onNewSession}
         />
+        <Tooltip content={t('title.workspaces')} showArrow>
+          <IconButton
+            aria-label={t('title.workspaces')}
+            size="xs"
+            variant="ghost"
+            color="fg.muted"
+            onClick={onOpenWorkspaces}
+          >
+            <Icon as={LuLayers} />
+          </IconButton>
+        </Tooltip>
         <Input
           ref={quickConnectRef}
           size="xs"

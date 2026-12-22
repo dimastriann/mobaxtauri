@@ -33,6 +33,7 @@ import PromptModal from './components/PromptModal';
 import SettingsModal from './components/SettingsModal';
 import ConnectionDiagnosticsModal from './components/ConnectionDiagnosticsModal';
 import CommandPalette from './components/CommandPalette';
+import WorkspacesDrawer from './components/WorkspacesDrawer';
 import { useExportImport } from './hooks/useExportImport';
 import { useIdleLock } from './hooks/useIdleLock';
 import { useSftpTransferEvents } from './hooks/useSftpTransferEvents';
@@ -54,6 +55,7 @@ import {
   type WorkspacePaneLayout,
 } from './utils/workspacePanes';
 import { useTranslation } from './store/useLocaleStore';
+import { workspaceView } from './utils/workspaceLibrary';
 import { invoke } from '@tauri-apps/api/core';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { emit, listen } from '@tauri-apps/api/event';
@@ -133,6 +135,7 @@ function App() {
     name: string;
   } | null>(null);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [workspacesOpen, setWorkspacesOpen] = useState(false);
   const [shortcuts, setShortcuts] = useState<KeyboardShortcuts>(loadKeyboardShortcuts);
   const [paneSessionIds, setPaneSessionIds] = useState<string[]>([]);
   const [paneLayout, setPaneLayout] = useState<WorkspacePaneLayout>('columns');
@@ -552,6 +555,7 @@ function App() {
       if (action === 'commandPalette') setCommandPaletteOpen((open) => !open);
       else if (action === 'newSession') handleNewSession();
       else if (action === 'settings') setSettingsOpen(true);
+      else if (action === 'workspaces') setWorkspacesOpen((open) => !open);
       else if (action === 'sessionSearch') {
         setMainView('terminals');
         setSidebarCollapsed(false);
@@ -737,6 +741,30 @@ function App() {
     });
   };
 
+  const handleRestoreWorkspace = async (workspaceId: string) => {
+    const state = useSessionStore.getState();
+    const workspace = state.workspaces.find((entry) => entry.id === workspaceId);
+    if (!workspace) return;
+    const view = workspaceView(workspace, state.sessions);
+    if (view.missingConfigIds.length > 0) {
+      const confirmed = await ask(
+        t('workspaces.missingConfirm', { names: view.missingConfigIds.join(', ') }),
+        { title: t('workspaces.title'), kind: 'warning' },
+      );
+      if (!confirmed) return;
+    }
+    const restored = restoreWorkspace(workspaceId);
+    if (!restored) return;
+    const panes = restored.paneIndices
+      .map((index) => restored.tabIds[index])
+      .filter((id): id is string => Boolean(id));
+    setPaneSessionIds(panes.length ? panes : [restored.tabIds[restored.activeIndex]]);
+    setPaneLayout(restored.paneLayout);
+    setPaneSplitRatios(restored.paneSplitRatios);
+    setWorkspacesOpen(false);
+    setMainView('terminals');
+  };
+
   return (
     <Flex h="100vh" direction="column" bg="bg.panel" color="fg" overflow="hidden">
       <TitleBar
@@ -749,6 +777,7 @@ function App() {
         onOpenLocalProfile={handleOpenLocalProfile}
         onCustomLocalShell={handleCustomLocalShell}
         onNewSession={handleNewSession}
+        onOpenWorkspaces={() => setWorkspacesOpen(true)}
       />
 
       {startupReport && !safeMode && (
@@ -925,16 +954,7 @@ function App() {
             onNewSession={handleNewSession}
             onAddFolder={handleAddFolder}
             onSaveWorkspace={handleSaveWorkspace}
-            onRestoreWorkspace={(workspaceId) => {
-              const restored = restoreWorkspace(workspaceId);
-              if (!restored) return;
-              const panes = restored.paneIndices
-                .map((index) => restored.tabIds[index])
-                .filter((id): id is string => Boolean(id));
-              setPaneSessionIds(panes.length ? panes : [restored.tabIds[restored.activeIndex]]);
-              setPaneLayout(restored.paneLayout);
-              setPaneSplitRatios(restored.paneSplitRatios);
-            }}
+            onOpenWorkspaces={() => setWorkspacesOpen(true)}
             onAddSnippet={handleAddSnippet}
             onExecuteSnippet={(c) => {
               if (activeSessionId)
@@ -1027,6 +1047,13 @@ function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         onShowDashboard={() => setMainView('dashboard')}
         onShowTerminals={() => setMainView('terminals')}
+      />
+
+      <WorkspacesDrawer
+        isOpen={workspacesOpen}
+        onClose={() => setWorkspacesOpen(false)}
+        onSaveCurrent={handleSaveWorkspace}
+        onRestoreWorkspace={(workspaceId) => void handleRestoreWorkspace(workspaceId)}
       />
 
       <PromptModal
