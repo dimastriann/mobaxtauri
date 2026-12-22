@@ -221,6 +221,9 @@ interface SessionState {
     paneLayout?: WorkspacePaneLayout,
     paneSplitRatios?: PaneSplitRatios,
   ) => void;
+  renameWorkspace: (id: string, name: string) => void;
+  /** Copy a workspace layout; returns the new workspace, or null if missing. */
+  duplicateWorkspace: (id: string, name: string) => Workspace | null;
   deleteWorkspace: (id: string) => void;
   restoreWorkspace: (id: string) => RestoredWorkspace | null;
 
@@ -265,6 +268,17 @@ const normalizeSavedAt = (candidate: unknown, id: string | undefined): number =>
     return Math.trunc(candidate);
   }
   return derivedSavedAt(id);
+};
+
+const nextWorkspaceIdentity = (existing: readonly Workspace[]): { id: string; savedAt: number } => {
+  const savedAt = Date.now();
+  let stamp = savedAt;
+  let id = `workspace-${stamp}`;
+  while (existing.some((workspace) => workspace.id === id)) {
+    stamp += 1;
+    id = `workspace-${stamp}`;
+  }
+  return { id, savedAt };
 };
 
 const normalizeWorkspace = (workspace: StoredWorkspace): Workspace => {
@@ -633,7 +647,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   addWorkspace: (name, paneIndices, activePaneIndex, paneLayout, paneSplitRatios) => {
-    const { openTabs, activeSessionId, sessions } = get();
+    const { openTabs, activeSessionId, sessions, workspaces } = get();
     const configIds = openTabs.map((tabId) => {
       const session = sessions.find((entry) => entry.id === tabId);
       return session ? sessionConfigId(session) : tabId;
@@ -641,7 +655,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const activeIndex = Math.max(openTabs.indexOf(activeSessionId ?? ''), 0);
     const boundedActiveIndex = Math.min(activeIndex, Math.max(configIds.length - 1, 0));
     const normalizedPanes = normalizePaneIndices(paneIndices, configIds.length, boundedActiveIndex);
-    const id = `workspace-${Date.now()}`;
+    const { id, savedAt } = nextWorkspaceIdentity(workspaces);
     set((state) => ({
       workspaces: [
         ...state.workspaces,
@@ -654,11 +668,43 @@ export const useSessionStore = create<SessionState>((set, get) => ({
           activePaneIndex: normalizeActivePaneIndex(activePaneIndex, normalizedPanes.length),
           paneLayout: normalizePaneLayout(paneLayout, normalizedPanes.length),
           paneSplitRatios: normalizePaneSplitRatios(paneSplitRatios),
-          savedAt: Date.now(),
+          savedAt,
         },
       ],
     }));
     get().scheduleSave();
+  },
+
+  renameWorkspace: (id, name) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const existing = get().workspaces.find((workspace) => workspace.id === id);
+    if (!existing || existing.name === trimmed) return;
+    set((state) => ({
+      workspaces: state.workspaces.map((workspace) =>
+        workspace.id === id ? { ...workspace, name: trimmed } : workspace,
+      ),
+    }));
+    get().scheduleSave();
+  },
+
+  duplicateWorkspace: (id, name) => {
+    const state = get();
+    const source = state.workspaces.find((workspace) => workspace.id === id);
+    if (!source) return null;
+    const { id: newId, savedAt } = nextWorkspaceIdentity(state.workspaces);
+    const copy: Workspace = {
+      ...source,
+      id: newId,
+      name: name.trim() || `${source.name} (copy)`,
+      configIds: [...source.configIds],
+      paneIndices: [...source.paneIndices],
+      paneSplitRatios: { ...source.paneSplitRatios },
+      savedAt,
+    };
+    set({ workspaces: [...state.workspaces, copy] });
+    get().scheduleSave();
+    return copy;
   },
 
   deleteWorkspace: (id) => {
@@ -669,7 +715,15 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   restoreWorkspace: (id) => {
     const workspace = get().workspaces.find((item) => item.id === id);
     if (!workspace) return null;
-    return get().restoreLayout(workspace);
+    for (const tabId of [...get().openTabs]) {
+      get().closeTab(tabId);
+    }
+    const restored = get().restoreLayout(workspace);
+    if (!restored) return null;
+    for (const tabId of restored.tabIds) {
+      if (tabId !== 'local') markManualConnect(tabId);
+    }
+    return restored;
   },
 
   restoreLayout: (workspace) => {

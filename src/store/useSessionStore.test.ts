@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Session, useSessionStore } from './useSessionStore';
+import { consumeManualConnect } from '../utils/runtimeMode';
 
 const health: NonNullable<Session['health']> = {
   timestamp: Date.now(),
@@ -296,5 +297,96 @@ describe('workspace pane layouts', () => {
     await useSessionStore.getState().loadSessions();
     const workspaces = useSessionStore.getState().workspaces;
     expect(workspaces.map((entry) => entry.savedAt)).toEqual([12_345, 1_735_689_600_456, 0]);
+  });
+});
+
+describe('workspace management', () => {
+  beforeEach(() => {
+    useSessionStore.setState({
+      sessions: [
+        { id: 'local', name: 'Local Terminal', type: 'local', status: 'connected' },
+        {
+          id: 'ssh-prod',
+          name: 'Production',
+          type: 'ssh',
+          host: 'prod',
+          user: 'root',
+          status: 'connected',
+        },
+        {
+          id: 'ssh-db',
+          name: 'Database',
+          type: 'ssh',
+          host: 'db',
+          user: 'root',
+          status: 'connected',
+        },
+      ],
+      openTabs: ['local', 'ssh-prod', 'ssh-db'],
+      activeSessionId: 'ssh-db',
+      workspaces: [],
+    });
+  });
+
+  it('renames a workspace and ignores blank names', () => {
+    useSessionStore.getState().addWorkspace('Original', [0], 0, 'columns');
+    const id = useSessionStore.getState().workspaces[0].id;
+
+    useSessionStore.getState().renameWorkspace(id, '  Trimmed  ');
+    expect(useSessionStore.getState().workspaces[0].name).toBe('Trimmed');
+
+    useSessionStore.getState().renameWorkspace(id, '   ');
+    expect(useSessionStore.getState().workspaces[0].name).toBe('Trimmed');
+  });
+
+  it('duplicates a workspace with a new identity and copied layout', () => {
+    useSessionStore.setState({ activeSessionId: 'ssh-prod' });
+    useSessionStore
+      .getState()
+      .addWorkspace('Grid', [0, 1], 1, 'rows', { columnRatio: 0.6, rowRatio: 0.4 });
+    const source = useSessionStore.getState().workspaces[0];
+    const copy = useSessionStore.getState().duplicateWorkspace(source.id, 'Grid copy');
+
+    expect(copy).not.toBeNull();
+    expect(copy).toMatchObject({
+      name: 'Grid copy',
+      configIds: ['local', 'ssh-prod', 'ssh-db'],
+      activeIndex: 1,
+      paneIndices: [0, 1],
+      activePaneIndex: 1,
+      paneLayout: 'rows',
+      paneSplitRatios: { columnRatio: 0.6, rowRatio: 0.4 },
+    });
+    expect(copy?.id).not.toBe(source.id);
+    expect(copy!.savedAt).toBeGreaterThanOrEqual(source.savedAt);
+    expect(useSessionStore.getState().workspaces).toHaveLength(2);
+    expect(useSessionStore.getState().duplicateWorkspace('missing', 'Nope')).toBeNull();
+  });
+
+  it('restores a workspace disconnected after closing active tabs', () => {
+    useSessionStore.getState().addWorkspace('Saved', [0, 1, 2], 1, 'columns');
+    const workspaceId = useSessionStore.getState().workspaces[0].id;
+    const invokeMock = (
+      window as unknown as { __TAURI_INTERNALS__: { invoke: ReturnType<typeof vi.fn> } }
+    ).__TAURI_INTERNALS__.invoke;
+    invokeMock.mockClear();
+
+    useSessionStore.setState({ openTabs: ['ssh-prod', 'ssh-db'], activeSessionId: 'ssh-db' });
+    const restored = useSessionStore.getState().restoreWorkspace(workspaceId);
+
+    expect(restored?.tabIds).toEqual(['local', 'ssh-prod', 'ssh-db']);
+    const state = useSessionStore.getState();
+    expect(state.openTabs).toEqual(['local', 'ssh-prod', 'ssh-db']);
+    expect(state.sessions.find((session) => session.id === 'ssh-prod')?.status).toBe(
+      'disconnected',
+    );
+    expect(state.sessions.find((session) => session.id === 'ssh-db')?.status).toBe('disconnected');
+    const disconnectedIds = invokeMock.mock.calls
+      .filter(([command]) => command === 'ssh_disconnect')
+      .map(([, args]) => (args as { sessionId: string }).sessionId);
+    expect(disconnectedIds).toEqual(expect.arrayContaining(['ssh-prod', 'ssh-db']));
+    expect(consumeManualConnect('ssh-prod')).toBe(true);
+    expect(consumeManualConnect('ssh-db')).toBe(true);
+    expect(consumeManualConnect('local')).toBe(false);
   });
 });
