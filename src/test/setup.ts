@@ -12,6 +12,11 @@ vi.stubGlobal('__TAURI_EVENT_PLUGIN_INTERNALS__', {
   unregisterListener: vi.fn(),
 });
 
+// jsdom does not implement scrollIntoView; palette and list navigation call it.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = vi.fn();
+}
+
 // Polyfill matchMedia for next-themes/Chakra UI
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

@@ -3,14 +3,17 @@ import { Box, HStack, Icon, Input, Kbd, Text, VStack } from '@chakra-ui/react';
 import {
   LuCode,
   LuCommand,
+  LuLayers,
   LuMonitor,
   LuPlus,
+  LuSave,
   LuSearch,
   LuSettings,
   LuTerminal,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
-import type { Session, Snippet } from '../store/useSessionStore';
+import type { Session, Snippet, Workspace } from '../store/useSessionStore';
+import { sortWorkspaces, workspaceView } from '../utils/workspaceLibrary';
 import { DialogBody, DialogContent, DialogRoot } from './ui/dialog';
 import { useTranslation } from '../store/useLocaleStore';
 
@@ -18,10 +21,14 @@ interface CommandPaletteProps {
   isOpen: boolean;
   sessions: Session[];
   snippets: Snippet[];
+  workspaces: Workspace[];
   canExecuteSnippet: boolean;
   onClose: () => void;
   onOpenSession: (sessionId: string) => void;
   onExecuteSnippet: (command: string) => void;
+  onRestoreWorkspace: (workspaceId: string) => void;
+  onOpenWorkspaces: () => void;
+  onSaveWorkspace: () => void;
   onNewSession: () => void;
   onOpenSettings: () => void;
   onShowDashboard: () => void;
@@ -32,6 +39,7 @@ interface PaletteItem {
   id: string;
   label: string;
   detail?: string;
+  note?: string;
   category: string;
   icon: IconType;
   keywords: string;
@@ -42,10 +50,14 @@ const CommandPalette = ({
   isOpen,
   sessions,
   snippets,
+  workspaces,
   canExecuteSnippet,
   onClose,
   onOpenSession,
   onExecuteSnippet,
+  onRestoreWorkspace,
+  onOpenWorkspaces,
+  onSaveWorkspace,
   onNewSession,
   onOpenSettings,
   onShowDashboard,
@@ -63,11 +75,31 @@ const CommandPalette = ({
         id: `session-${session.id}`,
         label: session.name,
         detail: session.host ?? t('palette.localTerminal'),
+        note: session.notes?.trim() || undefined,
         category: t('palette.category.sessions'),
         icon: LuTerminal,
         keywords: `${session.name} ${session.host ?? ''} ${session.user ?? ''} ${session.tag ?? ''} ${session.notes ?? ''}`,
         run: () => onOpenSession(session.id),
       })),
+      ...sortWorkspaces(workspaces).map((workspace) => {
+        const view = workspaceView(workspace, sessions);
+        const missing =
+          view.missingConfigIds.length === 1
+            ? t('workspaces.missingProfileOne')
+            : view.missingConfigIds.length > 1
+              ? t('workspaces.missingProfiles', { count: view.missingConfigIds.length })
+              : '';
+        const tabs = view.tabLabels.slice(0, 3).join(' · ') || '—';
+        return {
+          id: `workspace-${workspace.id}`,
+          label: workspace.name,
+          detail: missing ? `${tabs} · ${missing}` : tabs,
+          category: t('palette.category.workspaces'),
+          icon: LuLayers,
+          keywords: `${workspace.name} ${view.searchText} workspace layout`,
+          run: () => onRestoreWorkspace(workspace.id),
+        };
+      }),
       ...(canExecuteSnippet
         ? snippets.map((snippet) => ({
             id: `snippet-${snippet.id}`,
@@ -79,6 +111,24 @@ const CommandPalette = ({
             run: () => onExecuteSnippet(snippet.command),
           }))
         : []),
+      {
+        id: 'open-workspaces',
+        label: t('palette.openWorkspaces'),
+        detail: t('palette.openWorkspacesDetail'),
+        category: t('palette.category.actions'),
+        icon: LuLayers,
+        keywords: 'workspace library layouts restore manage',
+        run: onOpenWorkspaces,
+      },
+      {
+        id: 'save-workspace',
+        label: t('palette.saveWorkspace'),
+        detail: t('palette.saveWorkspaceDetail'),
+        category: t('palette.category.actions'),
+        icon: LuSave,
+        keywords: 'save workspace layout tabs capture',
+        run: onSaveWorkspace,
+      },
       {
         id: 'settings',
         label: t('palette.settings'),
@@ -117,9 +167,13 @@ const CommandPalette = ({
     [
       sessions,
       snippets,
+      workspaces,
       canExecuteSnippet,
       onOpenSession,
       onExecuteSnippet,
+      onRestoreWorkspace,
+      onOpenWorkspaces,
+      onSaveWorkspace,
       onOpenSettings,
       onNewSession,
       onShowDashboard,
@@ -243,6 +297,11 @@ const CommandPalette = ({
                   {item.detail && (
                     <Text fontSize="11px" color="fg.muted" lineClamp={1}>
                       {item.detail}
+                    </Text>
+                  )}
+                  {item.note && (
+                    <Text fontSize="10px" color="fg.subtle" lineClamp={1} mt="1px">
+                      {item.note}
                     </Text>
                   )}
                 </Box>

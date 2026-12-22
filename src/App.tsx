@@ -98,6 +98,7 @@ function App() {
   const [duplicateSource, setDuplicateSource] = useState<Session | undefined>(undefined);
   const sessions = useSessionStore((state) => state.sessions);
   const snippets = useSessionStore((state) => state.snippets);
+  const workspaces = useSessionStore((state) => state.workspaces);
   const activeSessionId = useSessionStore((state) => state.activeSessionId);
   const openTabs = useSessionStore((state) => state.openTabs);
   const openNewInstance = useSessionStore((state) => state.openNewInstance);
@@ -1063,6 +1064,7 @@ function App() {
         isOpen={commandPaletteOpen}
         sessions={sessions}
         snippets={snippets}
+        workspaces={workspaces}
         canExecuteSnippet={Boolean(activeSessionId)}
         onClose={() => setCommandPaletteOpen(false)}
         onOpenSession={(sessionId) => {
@@ -1076,6 +1078,11 @@ function App() {
               command.endsWith('\n') ? command : `${command}\n`,
             );
         }}
+        onRestoreWorkspace={(workspaceId) => {
+          void handleRestoreWorkspace(workspaceId);
+        }}
+        onOpenWorkspaces={() => setWorkspacesOpen(true)}
+        onSaveWorkspace={handleSaveWorkspace}
         onNewSession={handleNewSession}
         onOpenSettings={() => setSettingsOpen(true)}
         onShowDashboard={() => setMainView('dashboard')}
