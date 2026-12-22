@@ -124,6 +124,16 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Local Terminal profiles menu with detected shells, Git Bash, WSL distributions, and a custom shell command
 - [x] Remembered Local profile selection in Settings and in the default Local tab
 
+## v0.20.0: workspace library and session tools
+
+- [x] Workspaces drawer with search, mini pane previews, saved-at labels, layout/pane chips, and missing-profile warnings
+- [x] Save current layout, disconnected restore with stale-profile confirmation, rename, duplicate, and confirmed delete
+- [x] Title bar and Sidebar workspace library entry points plus configurable `Ctrl+Shift+O` shortcut
+- [x] Sidebar multi-select with hover checkboxes, Ctrl/Cmd toggle, Shift range, batch move to folder, and confirmed batch delete
+- [x] Best-effort vault credential cleanup when deleting saved sessions
+- [x] Command palette workspace results plus saved-session notes display and workspace actions
+- [x] Schema v6 app data migration for workspace saved-at metadata
+
 ## Later: broader workflows
 
 - [x] SSH agent support

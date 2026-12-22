@@ -17,13 +17,17 @@ MobaXTauri is a lightweight, cross-platform desktop application for organizing S
 | :---: | :---: |
 | ![SSH terminal displaying remote operating-system information](assets/img/terminal.png) | ![Two terminal sessions displayed side by side](assets/img/split-terminal.png) |
 
-| SFTP explorer | Remote file editor |
+| Workspace library | New SSH session |
 | :---: | :---: |
-| ![SFTP explorer browsing a remote Linux filesystem](assets/img/sftp-explorer.png) | ![Syntax-highlighted remote file editor](assets/img/file-editor.png) |
+| ![Workspace library drawer with previews, layout chips, and restore actions](assets/img/workspaces.png) | ![New SSH session dialog with authentication method cards](assets/img/new-session.png) |
+
+| SFTP explorer | App settings |
+| :---: | :---: |
+| ![SFTP explorer browsing a remote Linux filesystem](assets/img/sftp-explorer.png) | ![Appearance settings with selectable app skins](assets/img/settings.png) |
 
 | Command snippets | Configurable shortcuts |
 | :---: | :---: |
-| ![Saved command snippets in the sidebar](assets/img/snippets.png) | ![Keyboard shortcut settings](assets/img/setting-shortcut.png) |
+| ![Saved command snippets in the sidebar](assets/img/snippets.png) | ![Keyboard shortcut settings including the workspace library shortcut](assets/img/setting-shortcut.png) |
 
 ## Project status
 
@@ -39,13 +43,13 @@ In particular, upgrading from a 0.3.x release prompts once for saved credentials
 | Authentication | Password, OpenSSH private-key, SSH agent, and keyboard-interactive/MFA (OTP) authentication |
 | SFTP | Dual-pane local/remote Files workspace with drag and drop, browse, filter, sortable columns (name/size/modified, remembered per pane), multi-select, upload, download, copy, rename, edit, create, delete, local file operations, one-way directory sync (push/pull with a dry-run preview), resume interrupted transfers, retry persisted failures, pause/resume/concurrency controls, and a global bandwidth limit |
 | SSH keys | Generate Ed25519/RSA keys, register existing keys, copy public keys, export keys, and deploy them to `authorized_keys` |
-| Session management | Folders, drag and drop, environment tags, saved tab workspaces with 1/2/4-pane layouts with draggable split ratios, optional restore of the last workspace on launch, per-session notes, quick connect with saved-host suggestions, multiple tabs from one saved profile, optional per-session startup commands, broadcast input, detachable pop-out terminal windows, optional idle-session close, automatic reconnect with backoff, and opt-in plain-text session logs with retention and open-folder/clear management |
-| Productivity | Command snippets, command palette, configurable shortcuts, terminal search, and recording export |
+| Session management | Folders, drag and drop, environment tags, a searchable workspace library with pane previews, saved-at timestamps, stale-profile warnings, rename/duplicate/delete, and disconnected restore, plus sidebar multi-select batch folder moves and confirmed batch deletion with vault cleanup, saved tab workspaces with 1/2/4-pane layouts with draggable split ratios, optional restore of the last workspace on launch, per-session notes, quick connect with saved-host suggestions, multiple tabs from one saved profile, optional per-session startup commands, broadcast input, detachable pop-out terminal windows, optional idle-session close, automatic reconnect with backoff, and opt-in plain-text session logs with retention and open-folder/clear management |
+| Productivity | Command snippets, command palette with workspace results and session notes, configurable shortcuts including the workspace library shortcut, terminal search, and recording export |
 | Import and export | Application backup/restore, OpenSSH config import, and MobaXterm bookmark import |
 | Host information | Linux-focused OS detection and CPU, memory, swap, and disk health display |
 | Reliability | Crash-aware startup beacon with a next-launch report, safe mode after repeated failures, webview data repair, rotated logs with panic capture, a one-click diagnostics report, an open-logs helper, and published SHA-256 checksums for release downloads |
 | Security | SSH host-key verification with trust prompt (TOFU), a trusted-hosts manager with export/import, saved passwords stored in a local Stronghold vault keyed by a per-install OS keychain key with an Argon2id fallback, manual/idle vault locking, and connection diagnostics with auth, timing, banner, and fingerprint details |
-| Interface | Responsive dashboard, three selectable app skins (Aurora, Graphite & Amber, Nord Frost) with system/light/dark modes, restyled session and settings dialogs with settings search, a bottom status bar with session and health info, terminal skin sync, persistent background terminal views, keyboard/screen-reader improvements, and English/Bahasa Indonesia localization across the UI |
+| Interface | Responsive dashboard, three selectable app skins (Aurora, Graphite & Amber, Nord Frost) with system/light/dark modes, restyled workspace library, session and settings dialogs with settings search, a bottom status bar with session and health info, terminal skin sync, persistent background terminal views, keyboard/screen-reader improvements, and English/Bahasa Indonesia localization across the UI |
 
 ## Architecture
 
