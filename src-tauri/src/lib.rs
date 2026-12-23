@@ -1,4 +1,5 @@
 pub mod auth_prompts;
+pub mod command_history;
 mod credentials;
 pub mod diagnostics;
 mod diagnostics_report;
@@ -28,6 +29,10 @@ pub mod transfers;
 mod vault_key;
 
 use crate::auth_prompts::AuthPromptService;
+use crate::command_history::{
+    CommandHistoryEntry, CommandHistoryQuery, CommandHistoryRecordInput, CommandHistoryService,
+    CommandHistoryStatus,
+};
 use crate::credentials::CredentialService;
 use crate::health::{collect_health, HealthSnapshot};
 use crate::known_hosts::KnownHostsService;
@@ -123,6 +128,69 @@ async fn known_hosts_remove(
     port: u16,
 ) -> Result<bool, String> {
     known_hosts.remove(&app_handle, &host, port).await
+}
+
+#[tauri::command]
+async fn command_history_status(
+    history: State<'_, CommandHistoryService>,
+) -> Result<CommandHistoryStatus, String> {
+    history.status().await
+}
+
+#[tauri::command]
+async fn command_history_set_enabled(
+    history: State<'_, CommandHistoryService>,
+    enabled: bool,
+) -> Result<CommandHistoryStatus, String> {
+    history.set_enabled(enabled).await
+}
+
+#[tauri::command]
+async fn command_history_set_skip_sensitive(
+    history: State<'_, CommandHistoryService>,
+    skip_sensitive: bool,
+) -> Result<CommandHistoryStatus, String> {
+    history.set_skip_sensitive(skip_sensitive).await
+}
+
+#[tauri::command]
+async fn command_history_record(
+    history: State<'_, CommandHistoryService>,
+    input: CommandHistoryRecordInput,
+) -> Result<Option<CommandHistoryEntry>, String> {
+    history.record(input).await
+}
+
+#[tauri::command]
+async fn command_history_search(
+    history: State<'_, CommandHistoryService>,
+    query: CommandHistoryQuery,
+) -> Result<Vec<CommandHistoryEntry>, String> {
+    history.search(query).await
+}
+
+#[tauri::command]
+async fn command_history_set_pinned(
+    history: State<'_, CommandHistoryService>,
+    id: String,
+    pinned: bool,
+) -> Result<bool, String> {
+    history.set_pinned(&id, pinned).await
+}
+
+#[tauri::command]
+async fn command_history_delete(
+    history: State<'_, CommandHistoryService>,
+    id: String,
+) -> Result<bool, String> {
+    history.delete(&id).await
+}
+
+#[tauri::command]
+async fn command_history_clear_all(
+    history: State<'_, CommandHistoryService>,
+) -> Result<usize, String> {
+    history.clear_all().await
 }
 
 #[tauri::command]
@@ -1816,6 +1884,7 @@ pub fn run() {
         .manage(PersistenceService::default())
         .manage(CredentialService::default())
         .manage(KnownHostsService::default())
+        .manage(CommandHistoryService::default())
         .manage(AuthPromptService::default())
         .manage(SshKeyService::default())
         .manage(TransferManager::default())
@@ -1838,6 +1907,7 @@ pub fn run() {
         // the UI is mounted so a crash before paint is visible next time.
         .setup(|app| {
             app.state::<StartupService>().attach(app.handle());
+            app.state::<CommandHistoryService>().attach(app.handle());
             let webview = tauri::webview_version().unwrap_or_else(|_| "unknown".to_string());
             let data_dir = app
                 .path()
@@ -1920,6 +1990,14 @@ pub fn run() {
             known_hosts_export,
             known_hosts_import,
             known_hosts_remove,
+            command_history_status,
+            command_history_set_enabled,
+            command_history_set_skip_sensitive,
+            command_history_record,
+            command_history_search,
+            command_history_set_pinned,
+            command_history_delete,
+            command_history_clear_all,
             ssh_auth_respond,
             ssh_auth_cancel,
             ssh_key_list,
