@@ -134,6 +134,16 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Command palette workspace results plus saved-session notes display and workspace actions
 - [x] Schema v6 app data migration for workspace saved-at metadata
 
+## v0.21.0: command history and shell integration
+
+- [x] Opt-in, Rust-owned local command history store with atomic writes, retention pruning, and corrupt-file tolerance
+- [x] Searchable Command History palette with All/This session/Pinned scopes, session badges, timestamps, cwd/exit details, pin, delete, and clear
+- [x] Keyboard navigation plus guarded Enter-to-paste and Ctrl+Enter-to-run actions through the active terminal
+- [x] Default-on sensitive-command skip filter and Settings privacy/clear controls under History
+- [x] Universal xterm-buffer fallback capture for all SSH/local shells with password and alternate-screen guards
+- [x] Optional copyable Bash, Zsh, and PowerShell shell-integration snippets emitting OSC 133/633/7 markers
+- [x] Command palette action and configurable Ctrl+Shift+R shortcut
+
 ## Later: broader workflows
 
 - [x] SSH agent support
