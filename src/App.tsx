@@ -28,6 +28,7 @@ import TitleBar from './components/TitleBar';
 import HealthBar from './components/HealthBar';
 import StatusBar from './components/StatusBar';
 import { useAppearancePrefsStore } from './store/useAppearancePrefsStore';
+import { useCommandHistoryStore } from './store/useCommandHistoryStore';
 import NewSessionModal from './components/NewSessionModal';
 import PromptModal from './components/PromptModal';
 import SettingsModal from './components/SettingsModal';
@@ -454,6 +455,7 @@ function App() {
   // selected scheme as soon as they mount.
   useEffect(() => {
     void useTerminalAppearanceStore.getState().fetchThemes();
+    void useCommandHistoryStore.getState().loadStatus();
   }, []);
 
   useEffect(() => {

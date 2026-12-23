@@ -172,6 +172,10 @@ export class TerminalCommandCapture {
     this.onCommand = options.onCommand;
   }
 
+  get hasShellIntegration(): boolean {
+    return this.integrationActive;
+  }
+
   handleInput(data: string): void {
     if (!data) return;
     const snapshot = this.getBuffer();

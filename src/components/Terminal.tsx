@@ -9,7 +9,7 @@ import { save } from '@tauri-apps/plugin-dialog';
 import { canConnectDirectly } from '../utils/connectEligibility';
 import { connectedBroadcastTargets } from '../utils/broadcastInput';
 import { listen, UnlistenFn } from '@tauri-apps/api/event';
-import { useSessionStore, Session, SessionStatus } from '../store/useSessionStore';
+import { useSessionStore, Session, SessionStatus, sessionConfigId } from '../store/useSessionStore';
 import {
   getSshConnectionTimeoutSeconds,
   SSH_AUTH_PROMPT_EVENT,
@@ -52,6 +52,9 @@ import {
   takeWriteSlice,
   TERM_WRITE_BUDGET_CHARS,
 } from '../utils/terminalOutput';
+import { parseOsc7, parseShellMarker, TerminalCommandCapture } from '../utils/commandCapture';
+import { useCommandHistoryStore } from '../store/useCommandHistoryStore';
+import { registerTerminalInsert } from '../utils/terminalInsert';
 
 // ── XTerm colour themes ────────────────────────────────────────
 const XTERM_THEME_LIGHT: XTerm['options']['theme'] = {
@@ -609,6 +612,60 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
 
     term.open(terminalRef.current);
 
+    const captureTarget = () => {
+      const current = getSession();
+      if (!current) {
+        return { sessionId, sessionName: sessionId, sessionKind: 'ssh' };
+      }
+      return {
+        sessionId: sessionConfigId(current),
+        sessionName: current.name,
+        sessionKind: current.type === 'local' ? 'local' : 'ssh',
+      };
+    };
+    const commandCapture = new TerminalCommandCapture({
+      getBuffer: () => {
+        const active = term.buffer.active;
+        return {
+          type: active.type === 'alternate' ? 'alternate' : 'normal',
+          cursorRow: active.baseY + active.cursorY,
+          cursorCol: active.cursorX,
+          getLine(row) {
+            const line = active.getLine(row);
+            if (!line) return undefined;
+            return { text: line.translateToString(true), isWrapped: line.isWrapped };
+          },
+        };
+      },
+      target: captureTarget,
+      onCommand: (entry) => {
+        const history = useCommandHistoryStore.getState();
+        if (!history.enabled) return;
+        void history.record({
+          command: entry.command,
+          sessionId: entry.sessionId,
+          sessionName: entry.sessionName,
+          sessionKind: entry.sessionKind,
+          cwd: entry.cwd ?? null,
+          exitCode: entry.exitCode ?? null,
+        });
+      },
+    });
+    const oscDisposables = [
+      ...[133, 633].map((protocol) =>
+        term.parser.registerOscHandler(protocol as 133 | 633, (data) => {
+          const event = parseShellMarker(protocol as 133 | 633, data);
+          if (event) commandCapture.handleMarker(event);
+          return true;
+        }),
+      ),
+      term.parser.registerOscHandler(7, (data) => {
+        const cwd = parseOsc7(data);
+        if (cwd) commandCapture.handleMarker({ protocol: 7, cwd });
+        return true;
+      }),
+    ];
+
     // GPU-accelerated rendering; fall back to the DOM renderer when a
     // WebGL context cannot be created (e.g. missing GPU or blocked driver).
     // Contexts are also lost at runtime under sustained heavy output on
@@ -1050,6 +1107,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       // Normal mode: send data to SSH backend. Broadcast only from the
       // focused pane and only to visible, connected SSH panes. Local shells
       // receive raw keystrokes.
+      commandCapture.handleInput(data);
       if (currentSession?.type === 'ssh') {
         const targets = isFocusedRef.current
           ? connectedBroadcastTargets(
@@ -1073,6 +1131,24 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       (text: string) => void
     >;
     sendHook[sessionId] = handleTerminalData;
+    const unregisterInsert = registerTerminalInsert(sessionId, (text, run) => {
+      if (
+        disposed ||
+        isPasswordModeRef.current ||
+        isPassphraseModeRef.current ||
+        isDisconnectedRef.current
+      ) {
+        return false;
+      }
+      const current = getSession();
+      if (!current || current.status !== 'connected') return false;
+      const command = run ? text.replace(/[\r\n]+$/, '') : text;
+      if (!command) return false;
+      handleTerminalData(command);
+      if (run) handleTerminalData('\r');
+      requestAnimationFrame(() => xtermRef.current?.focus());
+      return true;
+    });
 
     // ── Resize handler ─────────────────────────────────────
     const handleResize = () => {
@@ -1093,6 +1169,18 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     const unlistenSnippet = listen<string>(`snippet-execute-${sessionId}`, (event) => {
       const data = event.payload;
       const currentSession = useSessionStore.getState().sessions.find((s) => s.id === sessionId);
+      if (currentSession) {
+        const history = useCommandHistoryStore.getState();
+        if (history.enabled && !commandCapture.hasShellIntegration) {
+          const target = captureTarget();
+          void history.record({
+            command: data.replace(/[\r\n]+$/, ''),
+            sessionId: target.sessionId,
+            sessionName: target.sessionName,
+            sessionKind: target.sessionKind,
+          });
+        }
+      }
       if (currentSession?.type === 'ssh') {
         sendSshData(data, 'snippet');
       } else if (currentSession?.type === 'local') {
@@ -1111,6 +1199,9 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       delete (window as unknown as Record<string, Record<string, unknown>>).__MOBAXTERM_SEND?.[
         sessionId
       ];
+      unregisterInsert();
+      oscDisposables.forEach((disposable) => disposable.dispose());
+      commandCapture.reset();
       window.removeEventListener('resize', handleResize);
       unlistenSnippet.then((fn) => fn());
       unlistenDataRef.current?.();

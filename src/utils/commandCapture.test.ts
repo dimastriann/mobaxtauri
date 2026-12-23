@@ -169,7 +169,9 @@ describe('TerminalCommandCapture', () => {
   it('suppresses fallback capture once integration markers are active', () => {
     const commands: CapturedCommand[] = [];
     const { capture, setBuffer } = create(buffer(['$ ']), commands);
+    expect(capture.hasShellIntegration).toBe(false);
     capture.handleMarker({ protocol: 133, code: 'A' });
+    expect(capture.hasShellIntegration).toBe(true);
     capture.handleMarker({ protocol: 133, code: 'B' });
     capture.handleInput('x');
     setBuffer(buffer(['$ echo hi']));
