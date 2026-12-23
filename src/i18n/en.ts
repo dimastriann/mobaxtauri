@@ -54,7 +54,7 @@ export const en = {
   'settings.subtitle.keys': 'Generate, import, export, and deploy SSH keys.',
   'settings.subtitle.shortcuts': 'Keyboard shortcuts for common actions.',
   'settings.subtitle.snippets': 'Reusable command snippets.',
-  'settings.subtitle.history': 'Recent connection history.',
+  'settings.subtitle.history': 'Connection and command history settings.',
   'settings.subtitle.about': 'Version, diagnostics, and recovery tools.',
   'settings.group.interface': 'Interface',
   'settings.group.connections': 'Connections',
@@ -230,6 +230,29 @@ export const en = {
   'settings.snippets.commandPlaceholder': 'Command',
   'settings.snippets.add': 'Add',
   'settings.snippets.empty': 'No command presets saved.',
+  'settings.commandHistory.heading': 'Command History',
+  'settings.commandHistory.count': '{count} stored',
+  'settings.commandHistory.privacyNote':
+    'Command history is stored locally in plain text in the app data folder. Enable it to capture commands from SSH and local terminals; password prompts and alternate-screen apps are skipped.',
+  'settings.commandHistory.enabled': 'Capture command history',
+  'settings.commandHistory.enabledHelper':
+    'Record commands from SSH and local terminals when you press Enter.',
+  'settings.commandHistory.skipSensitive': 'Skip sensitive-looking commands',
+  'settings.commandHistory.skipSensitiveHelper':
+    'Do not store commands containing common password, token, or secret flags or assignments.',
+  'settings.commandHistory.clearAll': 'Clear command history',
+  'settings.commandHistory.clearTitle': 'Clear Command History',
+  'settings.commandHistory.clearConfirm':
+    'Delete all stored command history? This cannot be undone.',
+  'settings.commandHistory.cleared': 'Command history cleared.',
+  'settings.commandHistory.integrationHeading': 'Shell integration',
+  'settings.commandHistory.integrationHint':
+    'Optional: add this snippet to your shell profile to send command lines, exit codes, and working directories from that shell.',
+  'settings.commandHistory.integrationShellAria': 'Shell for integration snippet',
+  'settings.commandHistory.fileHint': 'Add to {file}',
+  'settings.commandHistory.copySnippet': 'Copy snippet',
+  'settings.commandHistory.copied': 'Shell integration snippet copied',
+  'settings.commandHistory.copyFailed': 'Failed to copy snippet',
   'settings.history.heading': 'Connection History',
   'settings.history.clear': 'Clear',
   'settings.history.empty': 'No connection activity recorded yet.',

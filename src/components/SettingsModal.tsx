@@ -32,11 +32,20 @@ import {
   LuKeyRound,
   LuSettings,
   LuSearch,
+  LuCopy,
 } from 'react-icons/lu';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import type { KnownHost } from '../types/ssh';
 import SshKeyManager from './SshKeyManager';
 import { useSessionStore } from '../store/useSessionStore';
+import { useCommandHistoryStore } from '../store/useCommandHistoryStore';
+import {
+  SHELL_INTEGRATION_OPTIONS,
+  shellIntegrationSnippet,
+  type ShellIntegrationShell,
+} from '../utils/shellIntegration';
+import { toaster } from './ui/toaster';
 import { useCredentialStore } from '../store/useCredentialStore';
 import { useSftpStore } from '../store/useSftpStore';
 import { useTerminalAppearanceStore } from '../store/useTerminalAppearanceStore';
@@ -81,6 +90,10 @@ type SettingsTab =
   | 'snippets'
   | 'history'
   | 'about';
+
+const SETTINGS_TAB_KEYWORDS: Partial<Record<SettingsTab, string>> = {
+  history: 'command history shell integration snippet privacy clear past commands',
+};
 
 const SETTINGS_GROUPS: {
   key: 'interface' | 'connections' | 'workflow' | 'app';
@@ -132,7 +145,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleIds = new Set(
     tabs
-      .filter((tab) => !normalizedQuery || tab.label.toLocaleLowerCase().includes(normalizedQuery))
+      .filter(
+        (tab) =>
+          !normalizedQuery ||
+          tab.label.toLocaleLowerCase().includes(normalizedQuery) ||
+          (SETTINGS_TAB_KEYWORDS[tab.id] ?? '').includes(normalizedQuery),
+      )
       .map((tab) => tab.id),
   );
 
@@ -328,7 +346,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
               {activeTab === 'keys' && <SshKeyManager />}
               {activeTab === 'shortcuts' && <ShortcutSettings />}
               {activeTab === 'snippets' && <SnippetSettings />}
-              {activeTab === 'history' && <ConnectionHistorySettings />}
+              {activeTab === 'history' && (
+                <Stack gap={6}>
+                  <CommandHistorySettings />
+                  <ConnectionHistorySettings />
+                </Stack>
+              )}
               {activeTab === 'about' && <AboutSettings />}
             </Box>
             <Flex
@@ -424,6 +447,168 @@ const SnippetSettings: React.FC = () => {
           </Text>
         )}
       </VStack>
+    </Stack>
+  );
+};
+
+export const CommandHistorySettings: React.FC = () => {
+  const { t } = useTranslation();
+  const enabled = useCommandHistoryStore((state) => state.enabled);
+  const skipSensitive = useCommandHistoryStore((state) => state.skipSensitive);
+  const count = useCommandHistoryStore((state) => state.count);
+  const [shell, setShell] = useState<ShellIntegrationShell>('bash');
+
+  useEffect(() => {
+    void useCommandHistoryStore.getState().loadStatus();
+  }, []);
+
+  const snippet = shellIntegrationSnippet(shell);
+  const fileHint = SHELL_INTEGRATION_OPTIONS.find((option) => option.id === shell)?.fileHint ?? '';
+
+  const handleCopySnippet = async () => {
+    try {
+      await writeText(snippet);
+      toaster.create({ title: t('settings.commandHistory.copied'), type: 'success' });
+    } catch (error) {
+      toaster.create({
+        title: t('settings.commandHistory.copyFailed'),
+        description: String(error),
+        type: 'error',
+      });
+    }
+  };
+
+  const handleClear = async () => {
+    const confirmed = await ask(t('settings.commandHistory.clearConfirm'), {
+      title: t('settings.commandHistory.clearTitle'),
+      kind: 'warning',
+    });
+    if (!confirmed) return;
+    await useCommandHistoryStore.getState().clearAll();
+    toaster.create({ title: t('settings.commandHistory.cleared'), type: 'success' });
+  };
+
+  return (
+    <Stack gap={3}>
+      <Flex justify="space-between" align="center">
+        <Text fontSize="14px" fontWeight="bold" color="fg">
+          {t('settings.commandHistory.heading')}
+        </Text>
+        <Text fontSize="11px" color="fg.muted">
+          {t('settings.commandHistory.count', { count })}
+        </Text>
+      </Flex>
+      <Text fontSize="11px" color="fg.muted" lineHeight="1.5">
+        {t('settings.commandHistory.privacyNote')}
+      </Text>
+      <Box borderRadius="md" bg="bg.muted" border="1px solid" borderColor="border.subtle" px={3}>
+        <SettingRow
+          label={t('settings.commandHistory.enabled')}
+          desc={t('settings.commandHistory.enabledHelper')}
+        >
+          <Switch.Root
+            checked={enabled}
+            onCheckedChange={(event) =>
+              void useCommandHistoryStore.getState().setEnabled(event.checked)
+            }
+            colorPalette="blue"
+            size="sm"
+          >
+            <Switch.HiddenInput aria-label={t('settings.commandHistory.enabled')} />
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Root>
+        </SettingRow>
+        <SettingRow
+          label={t('settings.commandHistory.skipSensitive')}
+          desc={t('settings.commandHistory.skipSensitiveHelper')}
+          last
+        >
+          <Switch.Root
+            checked={skipSensitive}
+            onCheckedChange={(event) =>
+              void useCommandHistoryStore.getState().setSkipSensitive(event.checked)
+            }
+            colorPalette="blue"
+            size="sm"
+          >
+            <Switch.HiddenInput aria-label={t('settings.commandHistory.skipSensitive')} />
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Root>
+        </SettingRow>
+      </Box>
+      <HStack>
+        <Button
+          type="button"
+          size="xs"
+          variant="subtle"
+          colorPalette="red"
+          disabled={count === 0}
+          onClick={() => void handleClear()}
+        >
+          {t('settings.commandHistory.clearAll')}
+        </Button>
+      </HStack>
+      <Box borderRadius="md" bg="bg.muted" border="1px solid" borderColor="border.subtle" p={3}>
+        <Text fontSize="12px" fontWeight={600} color="fg">
+          {t('settings.commandHistory.integrationHeading')}
+        </Text>
+        <Text fontSize="10.5px" color="fg.muted" mt={1} lineHeight="1.5">
+          {t('settings.commandHistory.integrationHint')}
+        </Text>
+        <HStack mt={2} gap={2} align="center" flexWrap="wrap">
+          <select
+            aria-label={t('settings.commandHistory.integrationShellAria')}
+            value={shell}
+            onChange={(event) => setShell(event.target.value as ShellIntegrationShell)}
+            style={{ ...settingsSelectStyle, width: '140px' }}
+          >
+            {SHELL_INTEGRATION_OPTIONS.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => void handleCopySnippet()}
+          >
+            <LuCopy size={12} />
+            {t('settings.commandHistory.copySnippet')}
+          </Button>
+          <Text fontSize="10px" color="fg.subtle">
+            {t('settings.commandHistory.fileHint', { file: fileHint })}
+          </Text>
+        </HStack>
+        <Box
+          mt={2}
+          p={2}
+          borderRadius="6px"
+          bg="bg.panel"
+          border="1px solid"
+          borderColor="border.subtle"
+          maxH="140px"
+          overflowY="auto"
+          className="custom-scrollbar"
+        >
+          <Text
+            as="pre"
+            fontFamily="monospace"
+            fontSize="10px"
+            whiteSpace="pre-wrap"
+            wordBreak="break-word"
+            m={0}
+            color="fg.muted"
+          >
+            {snippet}
+          </Text>
+        </Box>
+      </Box>
     </Stack>
   );
 };

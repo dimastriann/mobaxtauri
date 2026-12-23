@@ -51,7 +51,7 @@ export const id: Record<TranslationKey, string> = {
   'settings.subtitle.keys': 'Buat, impor, ekspor, dan pasang kunci SSH.',
   'settings.subtitle.shortcuts': 'Pintasan keyboard untuk aksi umum.',
   'settings.subtitle.snippets': 'Snippet perintah yang dapat digunakan ulang.',
-  'settings.subtitle.history': 'Riwayat koneksi terbaru.',
+  'settings.subtitle.history': 'Pengaturan riwayat koneksi dan perintah.',
   'settings.subtitle.about': 'Versi, diagnostik, dan alat pemulihan.',
   'settings.group.interface': 'Antarmuka',
   'settings.group.connections': 'Koneksi',
@@ -228,6 +228,29 @@ export const id: Record<TranslationKey, string> = {
   'settings.snippets.commandPlaceholder': 'Perintah',
   'settings.snippets.add': 'Tambah',
   'settings.snippets.empty': 'Belum ada preset perintah.',
+  'settings.commandHistory.heading': 'Riwayat Perintah',
+  'settings.commandHistory.count': '{count} tersimpan',
+  'settings.commandHistory.privacyNote':
+    'Riwayat perintah disimpan secara lokal sebagai teks biasa di folder data aplikasi. Aktifkan untuk merekam perintah dari terminal SSH dan lokal; prompt kata sandi dan aplikasi layar penuh dilewati.',
+  'settings.commandHistory.enabled': 'Rekam riwayat perintah',
+  'settings.commandHistory.enabledHelper':
+    'Rekam perintah dari terminal SSH dan lokal saat Anda menekan Enter.',
+  'settings.commandHistory.skipSensitive': 'Lewati perintah yang tampak sensitif',
+  'settings.commandHistory.skipSensitiveHelper':
+    'Jangan simpan perintah yang berisi flag atau penugasan kata sandi, token, atau rahasia umum.',
+  'settings.commandHistory.clearAll': 'Hapus riwayat perintah',
+  'settings.commandHistory.clearTitle': 'Hapus Riwayat Perintah',
+  'settings.commandHistory.clearConfirm':
+    'Hapus semua riwayat perintah tersimpan? Tindakan ini tidak bisa dibatalkan.',
+  'settings.commandHistory.cleared': 'Riwayat perintah dihapus.',
+  'settings.commandHistory.integrationHeading': 'Integrasi shell',
+  'settings.commandHistory.integrationHint':
+    'Opsional: tambahkan cuplikan ini ke profil shell Anda untuk mengirim baris perintah, kode keluar, dan direktori kerja dari shell tersebut.',
+  'settings.commandHistory.integrationShellAria': 'Shell untuk cuplikan integrasi',
+  'settings.commandHistory.fileHint': 'Tambahkan ke {file}',
+  'settings.commandHistory.copySnippet': 'Salin cuplikan',
+  'settings.commandHistory.copied': 'Cuplikan integrasi shell disalin',
+  'settings.commandHistory.copyFailed': 'Gagal menyalin cuplikan',
   'settings.history.heading': 'Riwayat Koneksi',
   'settings.history.clear': 'Bersihkan',
   'settings.history.empty': 'Belum ada aktivitas koneksi.',
