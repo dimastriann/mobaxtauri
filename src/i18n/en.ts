@@ -802,6 +802,32 @@ export const en = {
   'workspaces.missingTitle': 'Missing profiles: {names}',
   'workspaces.missingConfirm': 'Restore this workspace without the missing profiles ({names})?',
 
+  'commandHistory.title': 'Command History',
+  'commandHistory.searchPlaceholder': 'Search command history…',
+  'commandHistory.searchAria': 'Search command history',
+  'commandHistory.scopeAria': 'History scope',
+  'commandHistory.scope.all': 'All',
+  'commandHistory.scope.session': 'This session',
+  'commandHistory.scope.pinned': 'Pinned',
+  'commandHistory.disabledTitle': 'Command history is off',
+  'commandHistory.disabledHint':
+    'Commands are stored locally on disk when enabled. Turn it on to capture commands from SSH and local terminals; you can disable capture or clear stored entries at any time.',
+  'commandHistory.enable': 'Enable command history',
+  'commandHistory.loading': 'Loading command history…',
+  'commandHistory.emptyTitle': 'No commands recorded yet',
+  'commandHistory.emptyHint': 'Run a command in a connected terminal to see it here.',
+  'commandHistory.noResults': 'No commands match this filter.',
+  'commandHistory.footerHint': '↑↓ Navigate · Enter Paste · Ctrl+Enter Run',
+  'commandHistory.noActiveTerminal':
+    'No connected terminal can accept this command. Connect a session or close its prompt first.',
+  'commandHistory.clearAll': 'Clear all',
+  'commandHistory.clearTitle': 'Clear Command History',
+  'commandHistory.clearConfirm': 'Delete all stored command history? This cannot be undone.',
+  'commandHistory.exitStatus': 'exit {code}',
+  'commandHistory.pinNamed': 'Pin command {command}',
+  'commandHistory.unpinNamed': 'Unpin command {command}',
+  'commandHistory.deleteNamed': 'Delete command {command}',
+
   'terminal.applyNote':
     'Theme and font changes apply immediately. Scrollback applies to new terminal sessions.',
 } as const;

@@ -798,6 +798,34 @@ export const id: Record<TranslationKey, string> = {
   'workspaces.missingTitle': 'Profil hilang: {names}',
   'workspaces.missingConfirm': 'Pulihkan ruang kerja ini tanpa profil yang hilang ({names})?',
 
+  'commandHistory.title': 'Riwayat Perintah',
+  'commandHistory.searchPlaceholder': 'Cari riwayat perintah…',
+  'commandHistory.searchAria': 'Cari riwayat perintah',
+  'commandHistory.scopeAria': 'Cakupan riwayat',
+  'commandHistory.scope.all': 'Semua',
+  'commandHistory.scope.session': 'Sesi ini',
+  'commandHistory.scope.pinned': 'Disematkan',
+  'commandHistory.disabledTitle': 'Riwayat perintah nonaktif',
+  'commandHistory.disabledHint':
+    'Perintah disimpan secara lokal di disk saat diaktifkan. Aktifkan untuk merekam perintah dari terminal SSH dan lokal; Anda dapat menonaktifkan perekaman atau menghapus entri kapan saja.',
+  'commandHistory.enable': 'Aktifkan riwayat perintah',
+  'commandHistory.loading': 'Memuat riwayat perintah…',
+  'commandHistory.emptyTitle': 'Belum ada perintah terekam',
+  'commandHistory.emptyHint':
+    'Jalankan perintah di terminal yang terhubung untuk melihatnya di sini.',
+  'commandHistory.noResults': 'Tidak ada perintah yang cocok dengan filter ini.',
+  'commandHistory.footerHint': '↑↓ Navigasi · Enter Tempel · Ctrl+Enter Jalankan',
+  'commandHistory.noActiveTerminal':
+    'Tidak ada terminal terhubung yang dapat menerima perintah ini. Hubungkan sesi atau tutup prompt terlebih dahulu.',
+  'commandHistory.clearAll': 'Hapus semua',
+  'commandHistory.clearTitle': 'Hapus Riwayat Perintah',
+  'commandHistory.clearConfirm':
+    'Hapus semua riwayat perintah tersimpan? Tindakan ini tidak bisa dibatalkan.',
+  'commandHistory.exitStatus': 'keluar {code}',
+  'commandHistory.pinNamed': 'Sematkan perintah {command}',
+  'commandHistory.unpinNamed': 'Lepas sematan perintah {command}',
+  'commandHistory.deleteNamed': 'Hapus perintah {command}',
+
   'terminal.applyNote':
     'Perubahan tema dan font langsung berlaku. Jumlah baris gulir berlaku untuk sesi terminal baru.',
 };
