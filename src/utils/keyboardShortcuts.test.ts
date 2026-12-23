@@ -25,6 +25,11 @@ describe('keyboard shortcuts', () => {
     expect(shortcutFromEvent(keyEvent('Control', { ctrlKey: true }))).toBeNull();
   });
 
+  it('ships Ctrl+Shift+R for command history and Ctrl+Shift+O for workspaces', () => {
+    expect(DEFAULT_SHORTCUTS.commandHistory).toBe('Ctrl+Shift+R');
+    expect(DEFAULT_SHORTCUTS.workspaces).toBe('Ctrl+Shift+O');
+  });
+
   it('merges saved overrides with defaults', () => {
     localStorage.setItem('keyboard-shortcuts', JSON.stringify({ newSession: 'Alt+N' }));
     expect(loadKeyboardShortcuts()).toEqual({ ...DEFAULT_SHORTCUTS, newSession: 'Alt+N' });

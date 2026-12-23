@@ -6,7 +6,8 @@ export type ShortcutAction =
   | 'sessionSearch'
   | 'commandPalette'
   | 'settings'
-  | 'workspaces';
+  | 'workspaces'
+  | 'commandHistory';
 
 export type KeyboardShortcuts = Record<ShortcutAction, string>;
 
@@ -22,6 +23,7 @@ export const DEFAULT_SHORTCUTS: KeyboardShortcuts = {
   commandPalette: 'Ctrl+K',
   settings: 'Ctrl+,',
   workspaces: 'Ctrl+Shift+O',
+  commandHistory: 'Ctrl+Shift+R',
 };
 
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
@@ -33,6 +35,7 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   commandPalette: 'Command palette',
   settings: 'Open settings',
   workspaces: 'Workspace library',
+  commandHistory: 'Command history',
 };
 
 export const loadKeyboardShortcuts = (): KeyboardShortcuts => {

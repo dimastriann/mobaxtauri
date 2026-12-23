@@ -43,6 +43,7 @@ const createProps = () => ({
   onRestoreWorkspace: vi.fn(),
   onOpenWorkspaces: vi.fn(),
   onSaveWorkspace: vi.fn(),
+  onOpenCommandHistory: vi.fn(),
   onNewSession: vi.fn(),
   onOpenSettings: vi.fn(),
   onShowDashboard: vi.fn(),
@@ -91,7 +92,7 @@ describe('CommandPalette workspace and notes surfacing', () => {
     expect(screen.getByText('Incident triage')).toBeInTheDocument();
   });
 
-  it('runs workspace library and save workspace actions', () => {
+  it('runs workspace library, save workspace, and command history actions', () => {
     const props = renderPalette();
 
     fireEvent.click(screen.getByText('Open workspace library'));
@@ -100,5 +101,8 @@ describe('CommandPalette workspace and notes surfacing', () => {
 
     fireEvent.click(screen.getByText('Save current workspace'));
     expect(props.onSaveWorkspace).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByText('Open command history'));
+    expect(props.onOpenCommandHistory).toHaveBeenCalledOnce();
   });
 });

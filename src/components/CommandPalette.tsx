@@ -3,6 +3,7 @@ import { Box, HStack, Icon, Input, Kbd, Text, VStack } from '@chakra-ui/react';
 import {
   LuCode,
   LuCommand,
+  LuHistory,
   LuLayers,
   LuMonitor,
   LuPlus,
@@ -29,6 +30,7 @@ interface CommandPaletteProps {
   onRestoreWorkspace: (workspaceId: string) => void;
   onOpenWorkspaces: () => void;
   onSaveWorkspace: () => void;
+  onOpenCommandHistory: () => void;
   onNewSession: () => void;
   onOpenSettings: () => void;
   onShowDashboard: () => void;
@@ -58,6 +60,7 @@ const CommandPalette = ({
   onRestoreWorkspace,
   onOpenWorkspaces,
   onSaveWorkspace,
+  onOpenCommandHistory,
   onNewSession,
   onOpenSettings,
   onShowDashboard,
@@ -111,6 +114,15 @@ const CommandPalette = ({
             run: () => onExecuteSnippet(snippet.command),
           }))
         : []),
+      {
+        id: 'command-history',
+        label: t('palette.openCommandHistory'),
+        detail: t('palette.openCommandHistoryDetail'),
+        category: t('palette.category.actions'),
+        icon: LuHistory,
+        keywords: 'command history previous shell run paste pin search',
+        run: onOpenCommandHistory,
+      },
       {
         id: 'open-workspaces',
         label: t('palette.openWorkspaces'),
@@ -174,6 +186,7 @@ const CommandPalette = ({
       onRestoreWorkspace,
       onOpenWorkspaces,
       onSaveWorkspace,
+      onOpenCommandHistory,
       onOpenSettings,
       onNewSession,
       onShowDashboard,

@@ -35,6 +35,7 @@ import SettingsModal from './components/SettingsModal';
 import ConnectionDiagnosticsModal from './components/ConnectionDiagnosticsModal';
 import CommandPalette from './components/CommandPalette';
 import WorkspacesDrawer from './components/WorkspacesDrawer';
+import CommandHistoryModal from './components/CommandHistoryModal';
 import { useExportImport } from './hooks/useExportImport';
 import { useIdleLock } from './hooks/useIdleLock';
 import { useSftpTransferEvents } from './hooks/useSftpTransferEvents';
@@ -73,6 +74,7 @@ import {
 import type { StartupReport } from './types/startup';
 import { localProfileShortName, parseShellArgs, type LocalShellOption } from './utils/localShell';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { insertIntoTerminal } from './utils/terminalInsert';
 import {
   KeyboardShortcuts,
   loadKeyboardShortcuts,
@@ -139,6 +141,7 @@ function App() {
   } | null>(null);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [workspacesOpen, setWorkspacesOpen] = useState(false);
+  const [commandHistoryOpen, setCommandHistoryOpen] = useState(false);
   const [shortcuts, setShortcuts] = useState<KeyboardShortcuts>(loadKeyboardShortcuts);
   const [paneSessionIds, setPaneSessionIds] = useState<string[]>([]);
   const [paneLayout, setPaneLayout] = useState<WorkspacePaneLayout>('columns');
@@ -548,7 +551,12 @@ function App() {
     const handleShortcut = async (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isEditing = target?.matches('input, textarea, select, [contenteditable="true"]');
-      if (isEditing && !matchesShortcut(event, shortcuts.commandPalette)) return;
+      if (
+        isEditing &&
+        !matchesShortcut(event, shortcuts.commandPalette) &&
+        !matchesShortcut(event, shortcuts.commandHistory)
+      )
+        return;
 
       const action = (Object.keys(shortcuts) as (keyof KeyboardShortcuts)[]).find((key) =>
         matchesShortcut(event, shortcuts[key]),
@@ -557,6 +565,7 @@ function App() {
       event.preventDefault();
 
       if (action === 'commandPalette') setCommandPaletteOpen((open) => !open);
+      else if (action === 'commandHistory') setCommandHistoryOpen((open) => !open);
       else if (action === 'newSession') handleNewSession();
       else if (action === 'settings') setSettingsOpen(true);
       else if (action === 'workspaces') setWorkspacesOpen((open) => !open);
@@ -1085,6 +1094,7 @@ function App() {
         }}
         onOpenWorkspaces={() => setWorkspacesOpen(true)}
         onSaveWorkspace={handleSaveWorkspace}
+        onOpenCommandHistory={() => setCommandHistoryOpen(true)}
         onNewSession={handleNewSession}
         onOpenSettings={() => setSettingsOpen(true)}
         onShowDashboard={() => setMainView('dashboard')}
@@ -1096,6 +1106,17 @@ function App() {
         onClose={() => setWorkspacesOpen(false)}
         onSaveCurrent={handleSaveWorkspace}
         onRestoreWorkspace={(workspaceId) => void handleRestoreWorkspace(workspaceId)}
+      />
+
+      <CommandHistoryModal
+        isOpen={commandHistoryOpen}
+        onClose={() => setCommandHistoryOpen(false)}
+        onPaste={(command) =>
+          insertIntoTerminal(useSessionStore.getState().activeSessionId, command, false)
+        }
+        onRun={(command) =>
+          insertIntoTerminal(useSessionStore.getState().activeSessionId, command, true)
+        }
       />
 
       <PromptModal
