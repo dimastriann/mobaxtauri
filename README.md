@@ -84,6 +84,18 @@ Published builds are available on the [GitHub Releases page](https://github.com/
 
 The release workflow is configured to produce Windows MSI/NSIS installers and a portable executable, a macOS DMG, and Linux DEB/AppImage packages. A package appearing in the workflow does not yet mean it has been tested on every OS distribution or hardware configuration.
 
+## Documentation
+
+The functional user guide and technical guide are published at [https://dimastriann.github.io/mobaxtauri/](https://dimastriann.github.io/mobaxtauri/). The site is built with [Zensical](https://zensical.org/) from `docs/` and configured in `zensical.toml`.
+
+To preview or validate it locally (Python 3.11+ and `uv`):
+
+```bash
+uv sync
+npm run docs:dev      # live preview at http://localhost:8000
+npm run docs:check    # strict build used by CI
+```
+
 ## Development setup
 
 ### Prerequisites
@@ -127,6 +139,7 @@ Build artifacts are written under `src-tauri/target/release/bundle/`.
 | `cargo test --manifest-path src-tauri/Cargo.toml` | Run Rust tests |
 | `npm run lint:rust` | Run Clippy |
 | `npm run project:check` | Run the combined TypeScript, lint, formatting, and Clippy checks |
+| `npm run docs:check` | Run the strict Zensical documentation build |
 
 Tagged releases run frontend and Rust tests, then build draft releases on Windows, macOS, and Ubuntu through GitHub Actions.
 

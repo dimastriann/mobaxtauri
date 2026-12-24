@@ -50,6 +50,16 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 
 If a platform-specific check cannot be run locally, explain what you did run in the pull request.
 
+Documentation lives in `docs/` and is built with Zensical. With Python 3.11+ and `uv` installed:
+
+```bash
+uv sync
+npm run docs:check
+npm run docs:dev   # optional live preview at http://localhost:8000
+```
+
+Update the relevant user-guide or technical-guide pages when setup, behavior, defaults, or limitations change.
+
 ## Pull request expectations
 
 A useful pull request:
