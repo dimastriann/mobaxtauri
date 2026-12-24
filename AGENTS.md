@@ -69,4 +69,5 @@ Then:
 - Contributing expectations and detailed check commands: `CONTRIBUTING.md`
 - Roadmap and localization of future work: `ROADMAP.md`
 - Roadmap items and plan docs live under `planning-project/` (gitignored, local only)
+- Documentation site: Zensical from `docs/` with `zensical.toml`; update user/technical guide pages when behavior changes and validate with `npm run docs:check` — see `.agents/skills/docs-maintenance`
 - Agent skills: source of truth is `.agents/skills/` (read natively by Codex and opencode); Claude Code reads synced copies in `.claude/skills/` — edit the source and run `npm run sync:skills`, which CI keeps honest via `--check`
