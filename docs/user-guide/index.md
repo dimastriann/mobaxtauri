@@ -1,6 +1,6 @@
 # User Guide
 
-This guide walks through everything you can do in MobaXTauri, from your first SSH connection to saved workspaces, file transfers, and recovery tools. It is written for end users and administrators.
+This guide walks through everything you can do in MobaXTauri, from your first SSH connection to saved workspaces, file transfers, and recovery tools. It is written for end users and administrators; implementation details live in the [Technical Guide](../technical/index.md).
 
 ## How to read this guide
 

@@ -11,9 +11,9 @@ MobaXTauri is a lightweight, cross-platform desktop application for organizing S
 
 ## Choose your guide
 
-| [User Guide](user-guide/index.md) | [Maintainers](maintainers/index.md) |
-| :--- | :--- |
-| Task-oriented walkthroughs for connecting, using terminals, transferring files, managing keys, workspaces, and settings. | Release checklist, per-platform smoke-test checklists, and contribution entry points. |
+| [User Guide](user-guide/index.md) | [Technical Guide](technical/index.md) | [Maintainers](maintainers/index.md) |
+| :--- | :--- | :--- |
+| Task-oriented walkthroughs for connecting, using terminals, transferring files, managing keys, workspaces, and settings. | Architecture, frontend and backend modules, IPC command and event reference, persistence, SSH and SFTP internals, testing, and release engineering. | Release checklist, per-platform smoke-test checklists, and contribution entry points. |
 
 ## What you can do
 

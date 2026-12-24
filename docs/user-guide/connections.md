@@ -96,7 +96,7 @@ Right-click a saved session and choose **Connection diagnostics** to open the di
 - **Auth attempted** and **Auth used**
 - **Server banner**, **Host key type**, **Host key fingerprint**, **SFTP home**
 
-Use **Copy report** to copy a plain-text report or **Save report** to write a `.txt` file. Diagnostics never include passwords or private keys.
+Use **Copy report** to copy a plain-text report or **Save report** to write a `.txt` file. Diagnostics never include passwords or private keys. See the [Technical Guide](../technical/ssh-lifecycle.md#11-connection-diagnostics) for how timings are collected.
 
 ## Snippets (Quick Commands)
 
