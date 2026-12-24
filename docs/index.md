@@ -9,6 +9,12 @@ MobaXTauri is a lightweight, cross-platform desktop application for organizing S
 
     If you are upgrading from a 0.3.x release, the app prompts once for saved credentials: the vault moved from an application-managed key to a per-install key stored in the OS keychain, and the old vault file is not migrated automatically.
 
+## Choose your guide
+
+| [User Guide](user-guide/index.md) | [Maintainers](maintainers/index.md) |
+| :--- | :--- |
+| Task-oriented walkthroughs for connecting, using terminals, transferring files, managing keys, workspaces, and settings. | Release checklist, per-platform smoke-test checklists, and contribution entry points. |
+
 ## What you can do
 
 | Area | Capabilities |

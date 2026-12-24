@@ -15,6 +15,26 @@ extra_css = ["assets/stylesheets/extra.css"]
 
 nav = [
   { "Home" = "index.md" },
+  { "User Guide" = [
+    "user-guide/index.md",
+    { "Getting started" = "user-guide/getting-started.md" },
+    { "Interface tour" = "user-guide/interface-tour.md" },
+    { "Saved connections" = "user-guide/connections.md" },
+    { "Authentication and host keys" = "user-guide/authentication.md" },
+    { "Terminal and sessions" = "user-guide/terminal.md" },
+    { "Local terminals" = "user-guide/local-terminals.md" },
+    { "Files and SFTP" = "user-guide/files-sftp.md" },
+    { "Directory sync" = "user-guide/directory-sync.md" },
+    { "SSH keys" = "user-guide/ssh-keys.md" },
+    { "Workspaces" = "user-guide/workspaces.md" },
+    { "Command palette and shortcuts" = "user-guide/palette-and-shortcuts.md" },
+    { "Command history" = "user-guide/command-history.md" },
+    { "Port forwarding" = "user-guide/port-forwarding.md" },
+    { "Import and export" = "user-guide/import-export.md" },
+    { "Settings reference" = "user-guide/settings-reference.md" },
+    { "Security and privacy" = "user-guide/security-privacy.md" },
+    { "Troubleshooting" = "user-guide/troubleshooting.md" },
+  ] },
   { "Maintainers" = [
     "maintainers/index.md",
     { "Release checklist" = "release-checklist.md" },
@@ -26,6 +46,7 @@ nav = [
     ] },
   ] },
 ]
+
 [project.validation]
 invalid_links = true
 invalid_link_anchors = true
