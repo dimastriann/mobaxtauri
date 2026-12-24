@@ -1,0 +1,46 @@
+/* MobaXTauri documentation accents aligned with the Aurora app skin. */
+
+:root > * {
+  --md-primary-fg-color: #0d9488;
+  --md-primary-fg-color--light: #2dd4bf;
+  --md-primary-fg-color--dark: #0f766e;
+  --md-accent-fg-color: #4f46e5;
+  --md-accent-fg-color--transparent: rgba(79, 70, 229, 0.1);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #2dd4bf;
+  --md-primary-fg-color--light: #5eead4;
+  --md-primary-fg-color--dark: #14b8a6;
+  --md-accent-fg-color: #818cf8;
+  --md-accent-fg-color--transparent: rgba(129, 140, 248, 0.15);
+}
+
+/* Keep wide screenshots inside the content column. */
+.md-typeset img {
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+}
+
+.md-typeset figure img {
+  margin: 0 auto;
+}
+
+/* Status callouts for the early-beta notice. */
+.md-typeset .admonition.beta,
+.md-typeset details.beta {
+  border-color: #f59e0b;
+}
+
+.md-typeset .beta > .admonition-title,
+.md-typeset .beta > summary {
+  background-color: rgba(245, 158, 11, 0.12);
+  border-color: #f59e0b;
+}
+
+.md-typeset .beta > .admonition-title::before,
+.md-typeset .beta > summary::before {
+  background-color: #f59e0b;
+  -webkit-mask-image: var(--md-admonition-icon--warning);
+  mask-image: var(--md-admonition-icon--warning);
+}

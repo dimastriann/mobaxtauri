@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Documentation site
+site
+.venv
+__pycache__
+
 # Local project planning
 planning-project/
 

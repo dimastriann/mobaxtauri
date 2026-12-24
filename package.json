@@ -18,7 +18,10 @@
     "format:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --all",
     "sync:skills": "node scripts/sync-skills.mjs",
     "check:version": "node scripts/check-version.mjs",
-    "project:check": "node scripts/check-version.mjs && tsc --noEmit && eslint src --max-warnings 0 && prettier --check \"src/**/*.{ts,tsx,css,html,json}\" && cargo clippy --manifest-path src-tauri/Cargo.toml"
+    "project:check": "node scripts/check-version.mjs && tsc --noEmit && eslint src --max-warnings 0 && prettier --check \"src/**/*.{ts,tsx,css,html,json}\" && cargo clippy --manifest-path src-tauri/Cargo.toml",
+    "docs:dev": "uv run zensical serve",
+    "docs:build": "uv run zensical build",
+    "docs:check": "uv run zensical build --strict --clean"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

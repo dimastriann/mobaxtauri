@@ -33,6 +33,19 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
 
+  docs:
+    name: Documentation checks
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Zensical
+        run: pip install zensical==0.1.7
+      - name: Build documentation
+        run: zensical build --strict --clean
+
   rust:
     name: Rust checks
     runs-on: ubuntu-22.04
