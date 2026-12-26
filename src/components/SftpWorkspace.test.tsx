@@ -7,6 +7,7 @@ import { useLocalFilesStore } from '../store/useLocalFilesStore';
 import { useSessionStore } from '../store/useSessionStore';
 import { useLocaleStore } from '../store/useLocaleStore';
 import type { LocalFileEntry } from '../types/localFiles';
+import type { FileSearchResult } from '../types/fileSearch';
 
 const { askMock, writeTextMock } = vi.hoisted(() => ({
   askMock: vi.fn(),
@@ -82,6 +83,18 @@ const remoteFiles: SftpFile[] = [
   },
 ];
 
+const searchResult: FileSearchResult = {
+  name: 'remote-edit.txt',
+  path: '/nested/remote-edit.txt',
+  parentPath: '/nested',
+  relativePath: 'nested/remote-edit.txt',
+  isDir: false,
+  size: 10,
+  modified: 1_700_000_300,
+};
+
+const digest = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+
 const renderWorkspace = () =>
   render(
     <Provider>
@@ -139,6 +152,28 @@ describe('SftpWorkspace file tools', () => {
       if (command === 'sftp_remove_many') {
         return { removed: (args?.paths as string[]) ?? [], failures: [] };
       }
+      if (command === 'sftp_read_file_content') {
+        return { content: 'hello = true;\n', mtime: 1_700_000_000 };
+      }
+      if (command === 'sftp_checksum') {
+        return {
+          algorithm: 'SHA-256',
+          digest,
+          size: 25,
+          path: String(args?.remotePath ?? ''),
+        };
+      }
+      if (command === 'sftp_search_files') {
+        return {
+          results: [searchResult],
+          cancelled: false,
+          truncated: false,
+          scannedDirectories: 2,
+          scannedEntries: 3,
+          skippedDirectories: 0,
+        };
+      }
+      if (command === 'file_search_cancel') return true;
       return undefined;
     });
   });
@@ -198,5 +233,64 @@ describe('SftpWorkspace file tools', () => {
         paths: ['/remote-dir', '/remote-report.txt'],
       }),
     );
+  });
+
+  it('opens the built-in editor and checksum modal from the remote pane', async () => {
+    renderWorkspace();
+    await waitForPanes();
+    fireEvent.click(rowFor('remote-report.txt'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    await waitFor(() =>
+      expect(callsFor('sftp_read_file_content')[0]?.[1]).toEqual({
+        sessionId: 'ssh-prod',
+        remotePath: '/remote-report.txt',
+      }),
+    );
+    await waitFor(() => expect(document.querySelector('textarea')?.value).toBe('hello = true;\n'));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(rowFor('remote-report.txt'));
+    fireEvent.click(screen.getByRole('button', { name: 'Checksum' }));
+    await waitFor(() =>
+      expect(callsFor('sftp_checksum')[0]?.[1]).toEqual({
+        sessionId: 'ssh-prod',
+        remotePath: '/remote-report.txt',
+      }),
+    );
+    await waitFor(() => expect(screen.getByText(digest)).toBeInTheDocument());
+  });
+
+  it('opens the built-in editor from a remote search result', async () => {
+    renderWorkspace();
+    await waitForPanes();
+
+    const searchButtons = screen.getAllByRole('button', { name: 'Search' });
+    fireEvent.click(searchButtons[1]);
+    const searchDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(searchDialog).getByLabelText('Filename search'), {
+      target: { value: 'remote-edit' },
+    });
+    fireEvent.click(within(searchDialog).getByRole('button', { name: 'Search' }));
+
+    await waitFor(() =>
+      expect(within(searchDialog).getByText('nested/remote-edit.txt')).toBeInTheDocument(),
+    );
+    fireEvent.click(within(searchDialog).getByRole('button', { name: 'Edit' }));
+
+    await waitFor(() =>
+      expect(callsFor('sftp_read_file_content')[0]?.[1]).toEqual({
+        sessionId: 'ssh-prod',
+        remotePath: '/nested/remote-edit.txt',
+      }),
+    );
+    expect(callsFor('sftp_search_files')[0]?.[1]).toEqual({
+      searchId: expect.any(String),
+      sessionId: 'ssh-prod',
+      rootPath: '/',
+      query: 'remote-edit',
+    });
   });
 });

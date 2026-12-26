@@ -480,6 +480,7 @@ export const en = {
   'files.checksumNoSession': 'The SSH session is no longer available.',
   'files.checksumError': 'Checksum failed',
   'files.checksumSize': 'Size: {size}',
+  'files.edit': 'Edit',
   'files.newFolderTitleRemote': 'New remote folder',
   'files.renameTitleRemote': 'Rename remote entry',
   'files.copyPath': 'Copy path',

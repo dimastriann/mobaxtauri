@@ -5,6 +5,7 @@ import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import FilePane, { type FilePaneReveal, type PaneEntry } from './FilePane';
 import FileSearchModal from './FileSearchModal';
 import ChecksumModal from './ChecksumModal';
+import SftpEditorModal from './SftpEditorModal';
 import TransferQueue from './TransferQueue';
 import { useSftpStore } from '../store/useSftpStore';
 import { useLocalFilesStore } from '../store/useLocalFilesStore';
@@ -71,6 +72,11 @@ const SftpWorkspace: React.FC = () => {
   const [checksumTarget, setChecksumTarget] = useState<{
     scope: FileSearchScope;
     sessionId: string | null;
+    filePath: string;
+    fileName: string;
+  } | null>(null);
+  const [editorFile, setEditorFile] = useState<{
+    sessionId: string;
     filePath: string;
     fileName: string;
   } | null>(null);
@@ -272,6 +278,17 @@ const SftpWorkspace: React.FC = () => {
     } catch {
       toaster.create({ title: t('files.copyPathsFailed'), type: 'error' });
     }
+  };
+
+  const handleSearchEdit = (result: FileSearchResult) => {
+    const request = fileSearch;
+    if (!request || request.scope !== 'remote' || !request.sessionId || result.isDir) return;
+    setFileSearch(null);
+    setEditorFile({
+      sessionId: request.sessionId,
+      filePath: result.path,
+      fileName: result.name,
+    });
   };
 
   const confirmRemotePrompt = async (values: Record<string, string>) => {
@@ -604,6 +621,21 @@ const SftpWorkspace: React.FC = () => {
                 >
                   {t('files.downloadSelected', { count: selected.length })}
                 </Button>
+                {selected.length === 1 && !selected[0].isDir && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() =>
+                      setEditorFile({
+                        sessionId: activeSession.id,
+                        filePath: selected[0].path,
+                        fileName: selected[0].name,
+                      })
+                    }
+                  >
+                    {t('files.edit')}
+                  </Button>
+                )}
                 {selected.length === 1 && (
                   <Button
                     size="xs"
@@ -641,6 +673,20 @@ const SftpWorkspace: React.FC = () => {
         </Flex>
       )}
 
+      {editorFile && (
+        <SftpEditorModal
+          isOpen
+          sessionId={editorFile.sessionId}
+          filePath={editorFile.filePath}
+          fileName={editorFile.fileName}
+          onClose={() => {
+            setEditorFile(null);
+            if (activeSession && activeSession.status === 'connected') {
+              void fetchRemote(activeSession.id);
+            }
+          }}
+        />
+      )}
       {checksumTarget && (
         <ChecksumModal
           isOpen
@@ -659,6 +705,7 @@ const SftpWorkspace: React.FC = () => {
           sessionId={fileSearch.sessionId}
           onClose={() => setFileSearch(null)}
           onReveal={revealSearchResult}
+          onEditRemote={handleSearchEdit}
         />
       )}
       <SyncPreviewModal

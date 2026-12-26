@@ -120,10 +120,12 @@ describe('FileSearchModal', () => {
       if (command === 'sftp_search_files') return outcome;
       return null;
     });
+    const onEditRemote = vi.fn();
     const { onReveal } = renderModal({
       scope: 'remote',
       rootPath: '/srv',
       sessionId: 'ssh-prod',
+      onEditRemote,
     });
 
     fireEvent.change(screen.getByLabelText('Filename search'), { target: { value: 'report' } });
@@ -141,6 +143,9 @@ describe('FileSearchModal', () => {
     fireEvent.keyDown(listbox, { key: 'ArrowDown' });
     fireEvent.keyDown(listbox, { key: 'Enter' });
     expect(onReveal).toHaveBeenLastCalledWith(fileResult);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(onEditRemote).toHaveBeenCalledWith(fileResult);
 
     fireEvent.doubleClick(screen.getAllByRole('option')[0]);
     expect(onReveal).toHaveBeenLastCalledWith(folderResult);

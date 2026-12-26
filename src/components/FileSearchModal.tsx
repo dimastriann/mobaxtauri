@@ -23,6 +23,7 @@ interface FileSearchModalProps {
   sessionId: string | null;
   onClose: () => void;
   onReveal: (result: FileSearchResult) => void;
+  onEditRemote?: (result: FileSearchResult) => void;
 }
 
 type SearchStatus = 'idle' | 'searching' | 'done' | 'error';
@@ -44,6 +45,7 @@ const FileSearchModal: React.FC<FileSearchModalProps> = ({
   sessionId,
   onClose,
   onReveal,
+  onEditRemote,
 }) => {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
@@ -409,6 +411,11 @@ const FileSearchModal: React.FC<FileSearchModalProps> = ({
           <Button size="sm" variant="ghost" onClick={handleClose}>
             {t('common.close')}
           </Button>
+          {scope === 'remote' && onEditRemote && selectedResult && !selectedResult.isDir && (
+            <Button size="sm" variant="ghost" onClick={() => onEditRemote(selectedResult)}>
+              {t('files.edit')}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="subtle"

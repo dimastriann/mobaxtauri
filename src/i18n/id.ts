@@ -476,6 +476,7 @@ export const id: Record<TranslationKey, string> = {
   'files.checksumNoSession': 'Sesi SSH tidak lagi tersedia.',
   'files.checksumError': 'Pemeriksaan checksum gagal',
   'files.checksumSize': 'Ukuran: {size}',
+  'files.edit': 'Edit',
   'files.newFolderTitleRemote': 'Folder remote baru',
   'files.renameTitleRemote': 'Ganti nama entri remote',
   'files.copyPath': 'Salin jalur',
