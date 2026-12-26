@@ -21,7 +21,7 @@ MobaXTauri is a lightweight, cross-platform desktop application for organizing S
 | :--- | :--- |
 | SSH terminal | Multiple Xterm.js tabs backed by asynchronous Rust SSH sessions, plus local terminal profiles running in a PTY |
 | Authentication | Password, OpenSSH private key, SSH agent, keyboard-interactive/MFA (OTP), and ProxyJump through a saved jump host |
-| SFTP and files | Sidebar SFTP explorer and a full-width dual-pane local/remote Files workspace with drag and drop, transfer queue controls, resume, conflict handling, permissions editor, remote text editor, and one-way directory sync with a dry-run preview |
+| SFTP and files | Sidebar SFTP explorer and a full-width dual-pane local/remote Files workspace with drag and drop, recursive cancelable filename search with result reveal, streaming SHA-256 checksum verification, remote/local batch file actions, built-in remote editor, transfer queue controls, resume, conflict handling, permissions editor, and one-way directory sync with a dry-run preview |
 | SSH keys | Generate Ed25519 or RSA keys, register existing keys, copy public keys, export keys, and deploy them to a connected server's `authorized_keys` |
 | Sessions and workspaces | Folders, tags, notes, search, multi-select batch actions, multiple instances from one saved profile, 1/2/4-pane layouts with draggable split ratios, saved workspaces, and optional restore of the last workspace on launch |
 | Productivity | Command palette, configurable shortcuts, command snippets, command history with shell integration, tab search, terminal recording export, and broadcast input |

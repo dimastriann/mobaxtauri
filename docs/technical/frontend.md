@@ -6,7 +6,7 @@ The frontend is a React 19 + TypeScript single-page app built with Vite. It rend
 
 - `src/main.tsx` applies initialization before the first render (`initAppTheme()`, appearance preferences) and chooses between the main app and a detached terminal view based on the `?detached=<sessionId>` query parameter.
 - `src/App.tsx` renders the navigation rail, title bar, and the Dashboard, Terminals, and Files views. All three views stay mounted; inactive ones are hidden with CSS so terminals and state survive view switches.
-- Modals (new/edit session, host-key trust, auth prompt, command palette, command history, workspace drawer, sync preview, diagnostics) are orchestrated from `App.tsx` and their owning components.
+- Modals (new/edit session, host-key trust, auth prompt, command palette, command history, workspace drawer, Files search and checksum, sync preview, diagnostics) are orchestrated from `App.tsx` and their owning components.
 - `src/theme.ts` defines the Chakra UI system with semantic tokens resolving to CSS variables written by the app-skin layer.
 
 ## Zustand stores
@@ -14,7 +14,7 @@ The frontend is a React 19 + TypeScript single-page app built with Vite. It rend
 | Store | State and responsibilities |
 | :--- | :--- |
 | `useSessionStore` | Saved sessions, folders, snippets, workspaces, last workspace snapshot, connection history (max 200), open tabs, active session, pane state; CRUD, tab lifecycle, workspace save/restore, debounced persistence (300 ms) with flush on visibility change |
-| `useSftpStore` | Remote directory listing, current path, transfer queue rows, conflict prompt state, persisted failed transfers, retry/pause/resume/cancel operations |
+| `useSftpStore` | Remote directory listing, current path, transfer queue rows, conflict prompt state, persisted failed transfers, retry/pause/resume/cancel operations, explicit-path create/rename/remove actions |
 | `useLocalFilesStore` | Local pane path, parent, entries, and local filesystem operations |
 | `useSyncStore` | Sync preview plan, applying state, error, and last result |
 | `useForwardStore` | Tunnel list and add/remove operations per active session |
@@ -125,6 +125,7 @@ Per `AGENTS.md`, the following stay in TypeScript because they require webview c
 - Workspace layout normalization, tab naming, selection, and pane ratio helpers
 - Import parsers for OpenSSH config and MobaXterm bookmarks and merge/dedupe policy
 - UI-only preferences, locale lookup/interpolation, date and file-size formatting, sorting
+- Files search and checksum modal state, clipboard actions, search-result reveal/selection, and pane-owned editor navigation
 - Theme resolution and app-skin CSS variable application
 
 Data transformations, validation, and security decisions that do not need the DOM belong in Rust modules with tests.

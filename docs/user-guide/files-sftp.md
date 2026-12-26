@@ -61,19 +61,40 @@ Both panes list **Name**, **Size**, and **Modified** columns. Click a column hea
 
 The drop target highlights while dragging.
 
+### Recursive file search
+
+Each pane's toolbar has **Search**, which opens the **Search files** dialog scoped to that pane's current folder. The root path is captured when the dialog opens.
+
+- Enter part of a filename in **Filename search** and select **Search**. Matching is case-insensitive substring matching on each entry's name, applied recursively to files and folders under the root.
+- **Cancel search** stops an in-progress scan. Results already collected are kept and marked with a cancelled notice. Closing the dialog also cancels the search.
+- Search stops at **500 results** or **2,000 visited folders**. Reaching either limit shows a truncated notice and partial results.
+- Symlinks are skipped. Unreadable subfolders are skipped and counted rather than aborting the whole search; an unreadable root is reported as an error.
+- Results show the entry name, relative path, size for files, and modified time. Use Up/Down/Home/End in the results list; Enter, double-click, or **Reveal in folder** navigates that pane to the result's parent folder and selects and scrolls to the entry.
+- Remote regular-file results also expose **Edit** in the dialog footer to open the built-in remote editor directly.
+
 ### Local pane actions
 
-- **New folder** with a confirmation prompt
+- **New folder** in the toolbar creates a folder in the current local folder after a prompt
+- **Search** runs the recursive filename search described above
 - **Upload ({count})** sends selected local entries to the current remote folder
 - **Rename** is available when exactly one entry is selected
+- **Checksum** is available for a single selected file and opens the SHA-256 checksum dialog
+- **Copy path** copies the selected entry path; with multiple selected entries, **Copy paths ({count})** copies the paths newline-separated
 - **Delete** removes the selected entries after confirmation; directories are recursive and symlinks are removed as links
 - Double-click a local folder to open it; double-click a local file does nothing
 
 ### Remote pane actions
 
+- **New folder** in the toolbar creates a folder in the current remote folder after a prompt
+- **Search** runs the recursive remote filename search described above
 - **Download ({count})** saves selected remote entries into the current local folder
+- **Edit** opens the built-in remote editor for a single selected file
+- **Rename** is available when exactly one entry is selected
+- **Checksum** opens the SHA-256 checksum dialog for a single selected file
+- **Copy path** / **Copy paths ({count})** copies the selected remote paths to the clipboard, newline-separated for multiple entries
+- **Delete** confirms the selected entry count, then removes files and recursively removes folders and their contents without following symlinks. Per-entry failures are reported in a toast.
 - Double-click a folder to open it; double-click a file opens it with the OS default application
-- **Directory Sync** opens the sync dialog — see [Directory sync](directory-sync.md)
+- **Directory Sync** opens the sync dialog - see [Directory sync](directory-sync.md)
 
 ## Transfer queue
 
@@ -119,9 +140,18 @@ Select **Properties** from a remote item's context menu to view:
 
 Enter an octal value from `0000` to `7777` or toggle checkboxes, then select **Save Permissions**. File-type bits are preserved; only access bits change. Invalid values report `Use an octal value between 0000 and 7777.`
 
+## Checksum verification
+
+Select a single local or remote file in the Files workspace and choose **Checksum** to open the **SHA-256 checksum** dialog.
+
+- MobaXTauri streams the file in 64 KiB chunks and computes SHA-256 without buffering the whole file. Remote checksums are read over SFTP directly and never create a temporary remote copy.
+- The result shows the algorithm, the full digest, and the file size. **Copy digest** copies the hash to the clipboard and changes to **Copied**.
+- To verify a published value, enter it in **Expected SHA-256** and choose **Verify**. Surrounding whitespace, upper/lower case, an optional `sha256:` or `sha-256:` prefix, and spaces or hyphens between hex groups are accepted. The dialog reports **Checksums match.**, **Checksums do not match.**, or that the expected value is not a 64-character SHA-256 digest.
+- Folders are rejected. If the read fails, the error is shown with **Retry**. Checksum reads are read-only.
+
 ## Remote text editor
 
-**Edit File** opens the remote file in a text editor modal with syntax highlighting and a language badge based on the extension.
+**Edit File** in the SFTP sidebar, **Edit** on a selected remote file in the Files workspace, or **Edit** on a remote search result opens the remote file in a text editor modal with syntax highlighting and a language badge based on the extension.
 
 - Save with `Ctrl/Cmd+S` or the **Save** button; `Tab` inserts two spaces; the footer shows line/column and **Modified** or **Saved**.
 - The editor reads files up to 5 MB.

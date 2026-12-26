@@ -38,6 +38,7 @@ Version: ______ OS: ______ Tester: ______ Date: ______
 - [ ] Properties/chmod persists.
 - [ ] Transfer queue progress/speed/ETA/cancel/toasts.
 - [ ] Local, SOCKS5, remote forwards.
+- [ ] Files search/reveal, checksums, remote rename/delete, and built-in editor work.
 
 ## Settings and data
 

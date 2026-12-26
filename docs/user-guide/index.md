@@ -20,7 +20,7 @@ This guide walks through everything you can do in MobaXTauri, from your first SS
 | [Authentication and host keys](authentication.md) | Password, private key, agent, MFA prompts, ProxyJump, and host-key trust |
 | [Terminal and sessions](terminal.md) | Tabs, split panes, broadcast input, pop-out windows, search, recording, reconnect, idle close, health, and logs |
 | [Local terminals](local-terminals.md) | Local shell profiles, Git Bash, WSL, custom shells, and the default local terminal |
-| [Files and SFTP](files-sftp.md) | SFTP sidebar, Files workspace, transfers, resume, conflicts, permissions, remote editor, and properties |
+| [Files and SFTP](files-sftp.md) | SFTP sidebar, Files workspace, recursive search, batch file actions, checksum verification, transfers, resume, conflicts, permissions, remote editor, and properties |
 | [Directory sync](directory-sync.md) | Preview-first push/pull sync between a local and remote folder |
 | [SSH keys](ssh-keys.md) | Generate, register, copy, export, deploy, and remove keys |
 | [Workspaces](workspaces.md) | Save and restore layouts, workspace library, missing profiles, and startup restore |

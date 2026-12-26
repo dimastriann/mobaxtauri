@@ -41,6 +41,7 @@ Version: ______ OS: ______ Tester: ______ Date: ______
 - [ ] Properties dialog changes permissions; the change survives reconnect.
 - [ ] Transfer queue shows progress, speed, ETA, cancel, and completion toasts.
 - [ ] Local, SOCKS5, and remote forwards work and release ports on removal.
+- [ ] Files search/reveal, checksums, remote rename/delete, and built-in editor work.
 
 ## Settings and data
 

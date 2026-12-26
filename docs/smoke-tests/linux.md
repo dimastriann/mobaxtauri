@@ -36,6 +36,7 @@ Version: ______ Distro: ______ Desktop: ______ Tester: ______ Date: ______
 - [ ] Properties/chmod.
 - [ ] Transfer queue progress/speed/ETA/cancel/toasts.
 - [ ] Local/SOCKS5/remote forwards and port cleanup.
+- [ ] Files search/reveal, checksums, remote rename/delete, and built-in editor work.
 
 ## Settings and data
 

@@ -22,7 +22,9 @@ The Rust backend lives in `src-tauri/src/`. `lib.rs` declares modules, owns `App
 | `sftp_sync.rs` | `SyncPlan`, `SyncApplyResult` | Pure sync planning and revalidated apply |
 | `sftp_conflict.rs` | `ConflictPolicy` | Conflict markers, destination resolution, suffixed rename generation |
 | `sftp_permissions.rs` | `set_permissions` | Preserve file-type bits while changing access mode |
-| `sftp_remove.rs` | `RemoveManyResult` | Batch remote removal continuing past failures |
+| `sftp_remove.rs` | `RemoveManyResult` | Single and batch remote removal with lstat classification, recursive folders, symlink-safe traversal, and per-path failures |
+| `file_search.rs` | `SearchManager`, `SearchOutcome` | Cancelable recursive local/SFTP filename search with result and visited-directory caps |
+| `file_checksum.rs` | `ChecksumResult`, `ChecksumVerification` | Streaming SHA-256 for local/SFTP files plus expected-digest normalization and comparison |
 | `sftp_utils.rs` | path/tree helpers | Path join, tree walkers, permissions formatting/merging, upload chunk retry |
 | `port_forward.rs` | `ForwardManager`, `PortForward` | Local, dynamic SOCKS5, and remote forwards |
 | `local_shell.rs` | `LocalShellManager`, `LocalShellOption` | Shell profile discovery, PTY spawn, output/exit events |
@@ -56,6 +58,13 @@ The Rust backend lives in `src-tauri/src/`. `lib.rs` declares modules, owns `App
 - Folder transfers keep a snapshot file and JSON-lines journal; relative paths are validated to be non-empty, relative, slash-separated, without NUL, and without `.` or `..` segments. Resume requires an exact snapshot match; journal entries are re-verified against destination size before skipping.
 - A cancelled transfer deletes partial files and resume artifacts; a failed transfer keeps them for retry.
 - Conflict resolution happens before writing: `overwrite`, `rename` (suffix ` (N)` before the extension, scanning 2–999), or `skip`; missing policy returns `SFTP TARGET EXISTS: <path>`.
+
+### Files search, checksums, and removal
+
+- Search is read-only, breadth-first, case-insensitive filename substring matching; it skips symlinks, skips unreadable subdirectories with a count, and stops at 500 results or 2,000 visited directories with `truncated` set.
+- Searches are registered by client-generated ID; `file_search_cancel` signals a watch channel so pending remote listing awaits wake and return partial results with `cancelled: true`; a drop guard removes the registration.
+- Checksums stream SHA-256 in 64 KiB chunks for local files and SFTP handles; remote checksums never download a temporary copy. Digest normalization accepts optional `sha256:` prefixes, case, whitespace, and hyphen separators.
+- Remote delete classifies paths with `symlink_metadata` (`lstat`); directories recurse, symlinks are removed as links, and batch delete continues after per-path failures.
 
 ### Vault and key derivation
 

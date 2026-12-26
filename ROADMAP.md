@@ -144,6 +144,14 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Optional copyable Bash, Zsh, and PowerShell shell-integration snippets emitting OSC 133/633/7 markers
 - [x] Command palette action and configurable Ctrl+Shift+R shortcut
 
+## v0.22.0: SFTP search and file tools
+
+- [x] Recursive cancelable local and remote filename search from the Files workspace with safety caps and result reveal navigation
+- [x] Streaming SHA-256 checksum calculation and expected-digest verification for local and SFTP files
+- [x] Built-in remote text editor access from the Files workspace and remote search results
+- [x] Files workspace remote new folder, rename, recursive batch delete, copy path(s), plus local copy path(s)
+- [x] Symlink-safe recursive SFTP batch removal with live metadata classification and per-path failures
+
 ## Later: broader workflows
 
 - [x] SSH agent support

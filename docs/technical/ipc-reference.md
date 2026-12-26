@@ -1,6 +1,6 @@
 # IPC reference
 
-All Tauri commands are implemented in `src-tauri/src/lib.rs` and registered in the `tauri::generate_handler!` list near the bottom of the file (95 commands at version 0.21.0). Payload fields use camelCase on the wire. Commands return `Result<T, String>` unless noted; error strings are user-presentation messages, and the frontend only branches on a few documented sentinels.
+All Tauri commands are implemented in `src-tauri/src/lib.rs` and registered in the `tauri::generate_handler!` list near the bottom of the file (101 commands at version 0.22.0). Payload fields use camelCase on the wire. Commands return `Result<T, String>` unless noted; error strings are user-presentation messages, and the frontend only branches on a few documented sentinels.
 
 ## SSH session
 

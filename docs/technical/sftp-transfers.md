@@ -8,7 +8,13 @@ SFTP support spans browsing, editing, resumable transfers, folder sync, permissi
 - `sftp_path_variants` returns the full path, path relative to home (`~` prefix when applicable), and name.
 - `sftp_read_file_content` caps editor reads at **5 MiB** and returns content plus `mtime`.
 - `sftp_open_file` downloads to the OS temp directory under the basename and opens the default app; capped at **256 MiB**.
-- `sftp_remove_many` classifies each path from live metadata and continues past failures; single recursive deletion is handled by `sftp_remove`.
+- `sftp_remove` and `sftp_remove_many` classify each path with `symlink_metadata` (`lstat`), recurse for real directories, remove symlinks as links, and continue past per-path failures. `sftp_remove` keeps its legacy `is_dir` argument for wire compatibility but relies on live metadata.
+
+## Search, checksums, and removal
+
+- `local_search_files` and `sftp_search_files` run Rust-owned breadth-first recursive search under the pane root, matching entry names with case-insensitive substring matching. The query is trimmed (maximum 256 characters) and empty queries are rejected. Symlinks are skipped, unreadable subdirectories are counted and skipped, and the job stops at 500 results or 2,000 visited directories with `truncated: true`.
+- `file_search_cancel` signals the search ID registered by a command; the traversal wakes, stops, and returns its partial results with `cancelled: true`. Closing the modal cancels and ignores late responses.
+- `local_checksum` and `sftp_checksum` stream SHA-256 in 64 KiB chunks without buffering whole files or writing a temporary remote copy; folders are rejected. `checksum_verify` normalizes an expected digest (trim, lowercase, optional `sha256:` prefix, spaces, and hyphens) and returns format validity plus a match flag.
 
 ## Transfer manager
 

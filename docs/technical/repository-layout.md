@@ -59,7 +59,7 @@ MobaXTauri is a single repository containing the React frontend, the Rust/Tauri 
 | `src/App.tsx` | Top-level view state (`dashboard`, `terminals`, `files`), quick connect, keyboard shortcuts, sidebar context menus, workspace restore, startup banners |
 | `src/components/Terminal.tsx` | Xterm lifecycle, connect/auth prompting, auto-reconnect, search, recording, broadcast, snippets, detached attach mode |
 | `src/components/Sidebar.tsx` | Session list, folders, multi-select, search, snippets and SFTP/tunnel panel tabs |
-| `src/components/SftpWorkspace.tsx`, `FilePane.tsx` | Dual-pane local/remote workspace |
+| `src/components/SftpWorkspace.tsx`, `FilePane.tsx`, `FileSearchModal.tsx`, `ChecksumModal.tsx` | Dual-pane local/remote workspace, recursive search and reveal, checksums, remote file actions |
 | `src/components/SftpSidebar.tsx` | Compact SFTP explorer for the active session |
 | `src/components/SettingsModal.tsx` | All settings tabs, trusted hosts, session logs, history settings, About tools |
 | `src/components/CommandPalette.tsx`, `CommandHistoryModal.tsx`, `WorkspacesDrawer.tsx` | Searchable overlay workflows |
@@ -78,7 +78,7 @@ MobaXTauri is a single repository containing the React frontend, the Rust/Tauri 
 | `ssh.rs`, `session_types.rs`, `session_manager.rs` | SSH client handler, request/event types, live session registry and monitors |
 | `known_hosts.rs`, `credentials.rs`, `vault_key.rs`, `auth_prompts.rs` | Host-key trust, Stronghold vault, keychain/Argon2id key derivation, keyboard-interactive bridge |
 | `persistence.rs` | App data schema, migrations, atomic saves, selective backup export |
-| `sftp_*.rs`, `transfers.rs` | SFTP browsing, streaming transfers, resume, sync, permissions, conflict handling, queue/throttle |
+| `sftp_*.rs`, `file_search.rs`, `file_checksum.rs`, `transfers.rs` | SFTP browsing, recursive search, streaming checksums, transfers, resume, sync, permissions, conflict handling, queue/throttle |
 | `port_forward.rs`, `local_shell.rs`, `local_fs.rs` | Tunnels, PTY shells, local filesystem operations |
 | `ssh_keys.rs`, `command_history.rs`, `session_log.rs`, `recording.rs`, `terminal_theme.rs` | Key manager, history store, plain-text logs, SVG recording, built-in themes |
 | `startup.rs`, `diagnostics.rs`, `diagnostics_report.rs`, `health.rs` | Startup beacon/safe mode, per-connection diagnostics, support report, remote health probe |
