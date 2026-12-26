@@ -1417,53 +1417,14 @@ async fn sftp_remove(
     is_dir: bool,
 ) -> Result<(), String> {
     log::info!("Removing SFTP path: {} (is_dir: {})", path, is_dir);
-    let sftp_sessions = state.sftp_sessions.lock().await;
-    let sftp = sftp_sessions
+    let sftp = state
+        .sftp_sessions
+        .lock()
+        .await
         .get(&session_id)
+        .cloned()
         .ok_or("SFTP session not found")?;
-
-    if is_dir {
-        // Simple recursive delete implementation
-        async fn recursive_remove(
-            sftp: &russh_sftp::client::SftpSession,
-            path: &str,
-        ) -> Result<(), String> {
-            let entries = sftp
-                .read_dir(path)
-                .await
-                .map_err(|e| format!("Read dir failed during delete: {e:?}"))?;
-
-            for entry in entries {
-                let name = entry.file_name();
-                if name == "." || name == ".." {
-                    continue;
-                }
-
-                let full_path = crate::sftp_utils::join_sftp_path(path, &name);
-                let meta = entry.metadata();
-
-                if meta.is_dir() {
-                    Box::pin(recursive_remove(sftp, &full_path)).await?;
-                } else {
-                    sftp.remove_file(&full_path)
-                        .await
-                        .map_err(|e| format!("Remove file failed: {e:?}"))?;
-                }
-            }
-            sftp.remove_dir(path)
-                .await
-                .map_err(|e| format!("Remove directory failed: {e:?}"))?;
-            Ok(())
-        }
-
-        recursive_remove(sftp, &path).await?;
-    } else {
-        sftp.remove_file(&path)
-            .await
-            .map_err(|e| format!("Remove file failed: {e:?}"))?;
-    }
-
-    Ok(())
+    crate::sftp_remove::remove_entry(&sftp, &path).await
 }
 
 #[tauri::command]

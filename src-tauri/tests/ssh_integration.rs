@@ -1339,6 +1339,41 @@ async fn remote_search_finds_nested_names_with_metadata() {
 }
 
 #[tokio::test]
+async fn remove_many_recursively_removes_nested_folders() {
+    let ctx = TestContext::start(
+        "sftp-remove-recursive",
+        HostTrust::Trusted,
+        AuthorizedKey::None,
+    )
+    .await;
+    std::fs::create_dir_all(ctx.sftp_root.join("tree").join("nested").join("empty"))
+        .expect("seed nested tree");
+    std::fs::write(
+        ctx.sftp_root.join("tree").join("nested").join("file.txt"),
+        b"nested",
+    )
+    .expect("seed nested file");
+    std::fs::write(ctx.sftp_root.join("keep.txt"), b"keep").expect("seed kept file");
+    let sftp = ctx.connected_sftp().await;
+
+    let result = mobaxtauri_lib::sftp_remove::remove_many(
+        &sftp,
+        vec![
+            "/tree".to_string(),
+            "/missing.txt".to_string(),
+            "/keep.txt".to_string(),
+        ],
+    )
+    .await;
+
+    assert_eq!(result.removed, vec!["/tree", "/keep.txt"]);
+    assert_eq!(result.failures.len(), 1);
+    assert_eq!(result.failures[0].path, "/missing.txt");
+    assert!(!ctx.sftp_root.join("tree").exists());
+    assert!(!ctx.sftp_root.join("keep.txt").exists());
+}
+
+#[tokio::test]
 async fn checksum_remote_streams_files_and_rejects_folders() {
     use sha2::{Digest, Sha256};
 
