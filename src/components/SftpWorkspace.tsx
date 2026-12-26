@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button, Flex, HStack, Text } from '@chakra-ui/react';
 import { ask } from '@tauri-apps/plugin-dialog';
-import FilePane, { type PaneEntry } from './FilePane';
+import FilePane, { type FilePaneReveal, type PaneEntry } from './FilePane';
+import FileSearchModal from './FileSearchModal';
 import TransferQueue from './TransferQueue';
 import { useSftpStore } from '../store/useSftpStore';
 import { useLocalFilesStore } from '../store/useLocalFilesStore';
@@ -12,6 +13,7 @@ import { loadFileSort, saveFileSort, sortPaneEntries, type FileSort } from '../u
 import PromptModal from './PromptModal';
 import SyncPreviewModal from './SyncPreviewModal';
 import { toaster } from './ui/toaster';
+import type { FileSearchResult, FileSearchScope } from '../types/fileSearch';
 
 const LOCAL_DRAG_MIME = 'application/x-mobaxtauri-local';
 const REMOTE_DRAG_MIME = 'application/x-mobaxtauri-remote';
@@ -51,6 +53,14 @@ const SftpWorkspace: React.FC = () => {
     { kind: 'new-folder' } | { kind: 'rename'; entry: PaneEntry } | null
   >(null);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [fileSearch, setFileSearch] = useState<{
+    scope: FileSearchScope;
+    rootPath: string;
+    sessionId: string | null;
+  } | null>(null);
+  const [localReveal, setLocalReveal] = useState<FilePaneReveal | null>(null);
+  const [remoteReveal, setRemoteReveal] = useState<FilePaneReveal | null>(null);
+  const revealNonceRef = useRef(0);
   const [localSort, setLocalSortState] = useState<FileSort>(() => loadFileSort('local'));
   const [remoteSort, setRemoteSortState] = useState<FileSort>(() => loadFileSort('remote'));
   const setLocalSort = (sort: FileSort): void => setLocalSortState(saveFileSort('local', sort));
@@ -170,6 +180,49 @@ const SftpWorkspace: React.FC = () => {
     }
   };
 
+  const openFileSearch = (scope: FileSearchScope) => {
+    if (scope === 'local') {
+      if (localPath) setFileSearch({ scope, rootPath: localPath, sessionId: null });
+      return;
+    }
+    if (activeSession && activeSession.status === 'connected') {
+      setFileSearch({ scope, rootPath: remotePath, sessionId: activeSession.id });
+    }
+  };
+
+  const revealSearchResult = (result: FileSearchResult) => {
+    const request = fileSearch;
+    if (!request) return;
+    const nonce = revealNonceRef.current + 1;
+    revealNonceRef.current = nonce;
+    setFileSearch(null);
+
+    if (request.scope === 'local') {
+      const target = { path: result.path, nonce };
+      if (result.parentPath === localPath) {
+        setLocalReveal(target);
+        return;
+      }
+      void (async () => {
+        await cdLocal(result.parentPath);
+        setLocalReveal(target);
+      })();
+      return;
+    }
+
+    const sessionId = request.sessionId;
+    if (!sessionId) return;
+    const target = { path: result.path, nonce };
+    if (result.parentPath === remotePath) {
+      setRemoteReveal(target);
+      return;
+    }
+    void (async () => {
+      await fetchRemote(sessionId, result.parentPath);
+      setRemoteReveal(target);
+    })();
+  };
+
   const confirmLocalPrompt = async (values: Record<string, string>) => {
     const prompt = localPrompt;
     const name = values.name?.trim();
@@ -278,6 +331,7 @@ const SftpWorkspace: React.FC = () => {
             title={t('files.local')}
             path={localPath}
             parent={localParent}
+            reveal={localReveal}
             entries={sortPaneEntries(localPaneEntries, localSort)}
             sortProps={{
               sort: localSort,
@@ -303,13 +357,23 @@ const SftpWorkspace: React.FC = () => {
             acceptMime={REMOTE_DRAG_MIME}
             onDropEntries={(entries) => void downloadRemoteEntries(entries)}
             toolbar={
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => setLocalPrompt({ kind: 'new-folder' })}
-              >
-                {t('files.newFolder')}
-              </Button>
+              <>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => setLocalPrompt({ kind: 'new-folder' })}
+                >
+                  {t('files.newFolder')}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => openFileSearch('local')}
+                  disabled={!localPath}
+                >
+                  {t('files.search')}
+                </Button>
+              </>
             }
             actions={(selected) => (
               <>
@@ -346,6 +410,7 @@ const SftpWorkspace: React.FC = () => {
             title={t('files.remote')}
             path={remotePath}
             parent={remotePath === '/' ? null : remotePath.replace(/\/[^/]+\/?$/, '') || '/'}
+            reveal={remoteReveal}
             entries={sortPaneEntries(remotePaneEntries, remoteSort)}
             sortProps={{
               sort: remoteSort,
@@ -371,6 +436,16 @@ const SftpWorkspace: React.FC = () => {
             dragMime={REMOTE_DRAG_MIME}
             acceptMime={LOCAL_DRAG_MIME}
             onDropEntries={(entries) => void uploadLocalEntries(entries)}
+            toolbar={
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => openFileSearch('remote')}
+                disabled={!activeSession || activeSession.status !== 'connected'}
+              >
+                {t('files.search')}
+              </Button>
+            }
             actions={(selected) => (
               <Button
                 size="xs"
@@ -385,6 +460,16 @@ const SftpWorkspace: React.FC = () => {
         </Flex>
       )}
 
+      {fileSearch && (
+        <FileSearchModal
+          isOpen
+          scope={fileSearch.scope}
+          rootPath={fileSearch.rootPath}
+          sessionId={fileSearch.sessionId}
+          onClose={() => setFileSearch(null)}
+          onReveal={revealSearchResult}
+        />
+      )}
       <SyncPreviewModal
         isOpen={syncOpen}
         sessionId={activeFileSessionId}

@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box, Button, Flex, HStack, Icon, Input, Spinner, Text } from '@chakra-ui/react';
 import { LuArrowUp, LuArrowDown, LuFile, LuFolder, LuLink, LuRefreshCw } from 'react-icons/lu';
 import { formatFileSize } from '../utils/formatFileSize';
+import { formatModifiedTime } from '../utils/formatModified';
 import type { FileSort, FileSortField } from '../utils/filePaneSort';
 import { toggleFileSort } from '../utils/filePaneSort';
 
@@ -25,6 +26,11 @@ interface FilePaneSortProps {
   ariaLabels: Record<FileSortField, string>;
 }
 
+export interface FilePaneReveal {
+  path: string;
+  nonce: number;
+}
+
 interface FilePaneProps {
   title: string;
   path: string | null;
@@ -46,18 +52,8 @@ interface FilePaneProps {
   toolbar?: React.ReactNode;
   actions?: (selected: PaneEntry[]) => React.ReactNode;
   sortProps?: FilePaneSortProps;
+  reveal?: FilePaneReveal | null;
 }
-
-const formatModified = (seconds: number | null): string =>
-  seconds
-    ? new Date(seconds * 1000).toLocaleString(undefined, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '?';
 
 const PaneSortHeader: React.FC<FilePaneSortProps> = ({
   sort,
@@ -144,13 +140,33 @@ const FilePane: React.FC<FilePaneProps> = ({
   toolbar,
   actions,
   sortProps,
+  reveal,
 }) => {
   const [pathDraft, setPathDraft] = useState(path ?? '');
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => new Set());
   const [dragOver, setDragOver] = useState(false);
   const lastIndexRef = useRef<number | null>(null);
+  const rowsRef = useRef<Record<string, HTMLDivElement | null>>({});
+  const [appliedRevealNonce, setAppliedRevealNonce] = useState<number | null>(null);
 
   const selectedEntries = entries.filter((entry) => selectedPaths.has(entry.path));
+
+  if (reveal && reveal.nonce !== appliedRevealNonce) {
+    const revealIndex = entries.findIndex((entry) => entry.path === reveal.path);
+    if (revealIndex >= 0) {
+      setAppliedRevealNonce(reveal.nonce);
+      setSelectedPaths(new Set([reveal.path]));
+    }
+  }
+
+  useEffect(() => {
+    if (appliedRevealNonce === null || !reveal) return;
+    const revealIndex = entries.findIndex((entry) => entry.path === reveal.path);
+    if (revealIndex >= 0) {
+      lastIndexRef.current = revealIndex;
+      rowsRef.current[reveal.path]?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [appliedRevealNonce, entries, reveal]);
 
   const selectEntry = (entry: PaneEntry, index: number, event: React.MouseEvent) => {
     setSelectedPaths((current) => {
@@ -311,6 +327,9 @@ const FilePane: React.FC<FilePaneProps> = ({
               return (
                 <Flex
                   key={entry.key}
+                  ref={(element) => {
+                    rowsRef.current[entry.path] = element;
+                  }}
                   data-pane-row
                   role="option"
                   aria-selected={selected}
@@ -349,7 +368,7 @@ const FilePane: React.FC<FilePaneProps> = ({
                     {entry.isDir ? '?' : formatFileSize(entry.size)}
                   </Text>
                   <Text fontSize="10px" color="fg.subtle" minW="120px" textAlign="right">
-                    {formatModified(entry.modified)}
+                    {formatModifiedTime(entry.modified)}
                   </Text>
                 </Flex>
               );
