@@ -3,6 +3,7 @@ pub mod command_history;
 mod credentials;
 pub mod diagnostics;
 mod diagnostics_report;
+pub mod file_search;
 mod health;
 pub mod known_hosts;
 pub mod local_fs;
@@ -34,6 +35,7 @@ use crate::command_history::{
     CommandHistoryStatus,
 };
 use crate::credentials::CredentialService;
+use crate::file_search::{SearchManager, SearchOutcome};
 use crate::health::{collect_health, HealthSnapshot};
 use crate::known_hosts::KnownHostsService;
 use crate::local_shell::LocalShellManager;
@@ -1561,6 +1563,61 @@ async fn sftp_create_dir(
 }
 
 #[tauri::command]
+async fn local_search_files(
+    manager: State<'_, SearchManager>,
+    search_id: String,
+    root_path: String,
+    query: String,
+) -> Result<SearchOutcome, String> {
+    let guard = manager.register(&search_id)?;
+    let cancel = guard
+        .cancel_signal()
+        .ok_or_else(|| "File search is no longer active".to_string())?;
+    crate::file_search::search_local(
+        std::path::Path::new(&root_path),
+        &query,
+        crate::file_search::SearchLimits::default(),
+        &cancel,
+    )
+    .await
+}
+
+#[tauri::command]
+async fn sftp_search_files(
+    state: State<'_, AppState>,
+    manager: State<'_, SearchManager>,
+    search_id: String,
+    session_id: String,
+    root_path: String,
+    query: String,
+) -> Result<SearchOutcome, String> {
+    let guard = manager.register(&search_id)?;
+    let cancel = guard
+        .cancel_signal()
+        .ok_or_else(|| "File search is no longer active".to_string())?;
+    let sftp = state
+        .sftp_sessions
+        .lock()
+        .await
+        .get(&session_id)
+        .cloned()
+        .ok_or("SFTP session not found")?;
+    crate::file_search::search_remote(
+        &sftp,
+        &root_path,
+        &query,
+        crate::file_search::SearchLimits::default(),
+        &cancel,
+    )
+    .await
+}
+
+#[tauri::command]
+fn file_search_cancel(manager: State<'_, SearchManager>, search_id: String) -> bool {
+    manager.cancel(&search_id)
+}
+
+#[tauri::command]
 async fn local_list_dir(
     app_handle: AppHandle,
     path: Option<String>,
@@ -1885,6 +1942,7 @@ pub fn run() {
         .manage(CredentialService::default())
         .manage(KnownHostsService::default())
         .manage(CommandHistoryService::default())
+        .manage(SearchManager::default())
         .manage(AuthPromptService::default())
         .manage(SshKeyService::default())
         .manage(TransferManager::default())
@@ -2033,6 +2091,9 @@ pub fn run() {
             sftp_sync_plan,
             sftp_sync_apply,
             sftp_local_entries,
+            local_search_files,
+            sftp_search_files,
+            file_search_cancel,
             local_list_dir,
             local_create_dir,
             local_rename,

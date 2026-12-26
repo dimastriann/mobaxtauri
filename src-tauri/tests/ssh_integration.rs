@@ -1280,6 +1280,107 @@ async fn remove_many_classifies_entries_and_continues_after_failures() {
 }
 
 #[tokio::test]
+async fn remote_search_finds_nested_names_with_metadata() {
+    let ctx = TestContext::start("sftp-search", HostTrust::Trusted, AuthorizedKey::None).await;
+    std::fs::write(ctx.sftp_root.join("alpha.txt"), b"alpha").expect("seed root file");
+    std::fs::create_dir_all(ctx.sftp_root.join("ReportDir")).expect("seed matching folder");
+    std::fs::write(ctx.sftp_root.join("ReportDir").join("child.txt"), b"child")
+        .expect("seed folder child");
+    std::fs::create_dir_all(ctx.sftp_root.join("nested").join("deeper"))
+        .expect("seed nested folders");
+    std::fs::write(
+        ctx.sftp_root
+            .join("nested")
+            .join("deeper")
+            .join("report-2.log"),
+        b"report body",
+    )
+    .expect("seed nested match");
+    std::fs::write(
+        ctx.sftp_root
+            .join("nested")
+            .join("deeper")
+            .join("other.bin"),
+        b"other",
+    )
+    .expect("seed nested nonmatch");
+    let sftp = ctx.connected_sftp().await;
+
+    let outcome = mobaxtauri_lib::file_search::search_remote(
+        &sftp,
+        "/",
+        "REPORT",
+        mobaxtauri_lib::file_search::SearchLimits::default(),
+        &mobaxtauri_lib::file_search::SearchCancel::default(),
+    )
+    .await
+    .expect("remote search succeeds");
+
+    assert!(!outcome.cancelled);
+    assert!(!outcome.truncated);
+    assert_eq!(outcome.scanned_directories, 4);
+    let names: Vec<&str> = outcome
+        .results
+        .iter()
+        .map(|result| result.name.as_str())
+        .collect();
+    assert_eq!(names, vec!["ReportDir", "report-2.log"]);
+    let folder = &outcome.results[0];
+    assert!(folder.is_dir);
+    assert_eq!(folder.path, "/ReportDir");
+    assert_eq!(folder.parent_path, "/");
+    assert_eq!(folder.relative_path, "ReportDir");
+    let file = &outcome.results[1];
+    assert!(!file.is_dir);
+    assert_eq!(file.path, "/nested/deeper/report-2.log");
+    assert_eq!(file.parent_path, "/nested/deeper");
+    assert_eq!(file.relative_path, "nested/deeper/report-2.log");
+    assert_eq!(file.size, 11);
+}
+
+#[tokio::test]
+async fn remote_search_respects_caps_and_cancellation() {
+    let ctx = TestContext::start("sftp-search-caps", HostTrust::Trusted, AuthorizedKey::None).await;
+    std::fs::write(ctx.sftp_root.join("match-1.txt"), b"1").expect("seed match one");
+    std::fs::write(ctx.sftp_root.join("match-2.txt"), b"2").expect("seed match two");
+    std::fs::create_dir_all(ctx.sftp_root.join("nested")).expect("seed nested folder");
+    std::fs::write(ctx.sftp_root.join("nested").join("match-3.txt"), b"3")
+        .expect("seed nested match");
+    let sftp = ctx.connected_sftp().await;
+
+    let capped = mobaxtauri_lib::file_search::search_remote(
+        &sftp,
+        "/",
+        "match",
+        mobaxtauri_lib::file_search::SearchLimits {
+            max_results: 1,
+            max_directories: 100,
+        },
+        &mobaxtauri_lib::file_search::SearchCancel::default(),
+    )
+    .await
+    .expect("capped search succeeds");
+    assert!(capped.truncated);
+    assert_eq!(capped.results.len(), 1);
+    assert_eq!(capped.results[0].name, "match-1.txt");
+
+    let cancelled = mobaxtauri_lib::file_search::SearchCancel::default();
+    cancelled.cancel();
+    let cancelled_outcome = mobaxtauri_lib::file_search::search_remote(
+        &sftp,
+        "/",
+        "match",
+        mobaxtauri_lib::file_search::SearchLimits::default(),
+        &cancelled,
+    )
+    .await
+    .expect("cancelled search returns partial outcome");
+    assert!(cancelled_outcome.cancelled);
+    assert!(cancelled_outcome.results.is_empty());
+    assert_eq!(cancelled_outcome.scanned_directories, 0);
+}
+
+#[tokio::test]
 async fn deploys_a_public_key_to_authorized_keys_idempotently() {
     let ctx = TestContext::start("ssh-key-deploy", HostTrust::Trusted, AuthorizedKey::None).await;
     let sftp = ctx.connected_sftp().await;
