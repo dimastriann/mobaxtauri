@@ -3,6 +3,7 @@ import { Button, Flex, HStack, Text } from '@chakra-ui/react';
 import { ask } from '@tauri-apps/plugin-dialog';
 import FilePane, { type FilePaneReveal, type PaneEntry } from './FilePane';
 import FileSearchModal from './FileSearchModal';
+import ChecksumModal from './ChecksumModal';
 import TransferQueue from './TransferQueue';
 import { useSftpStore } from '../store/useSftpStore';
 import { useLocalFilesStore } from '../store/useLocalFilesStore';
@@ -60,6 +61,12 @@ const SftpWorkspace: React.FC = () => {
   } | null>(null);
   const [localReveal, setLocalReveal] = useState<FilePaneReveal | null>(null);
   const [remoteReveal, setRemoteReveal] = useState<FilePaneReveal | null>(null);
+  const [checksumTarget, setChecksumTarget] = useState<{
+    scope: FileSearchScope;
+    sessionId: string | null;
+    filePath: string;
+    fileName: string;
+  } | null>(null);
   const revealNonceRef = useRef(0);
   const [localSort, setLocalSortState] = useState<FileSort>(() => loadFileSort('local'));
   const [remoteSort, setRemoteSortState] = useState<FileSort>(() => loadFileSort('remote'));
@@ -187,6 +194,27 @@ const SftpWorkspace: React.FC = () => {
     }
     if (activeSession && activeSession.status === 'connected') {
       setFileSearch({ scope, rootPath: remotePath, sessionId: activeSession.id });
+    }
+  };
+
+  const openChecksum = (scope: FileSearchScope, entry: PaneEntry) => {
+    if (entry.isDir) return;
+    if (scope === 'local') {
+      setChecksumTarget({
+        scope,
+        sessionId: null,
+        filePath: entry.path,
+        fileName: entry.name,
+      });
+      return;
+    }
+    if (activeSession && activeSession.status === 'connected') {
+      setChecksumTarget({
+        scope,
+        sessionId: activeSession.id,
+        filePath: entry.path,
+        fileName: entry.name,
+      });
     }
   };
 
@@ -394,6 +422,15 @@ const SftpWorkspace: React.FC = () => {
                     {t('files.rename')}
                   </Button>
                 )}
+                {selected.length === 1 && !selected[0].isDir && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => openChecksum('local', selected[0])}
+                  >
+                    {t('files.checksum')}
+                  </Button>
+                )}
                 <Button
                   size="xs"
                   variant="ghost"
@@ -447,19 +484,40 @@ const SftpWorkspace: React.FC = () => {
               </Button>
             }
             actions={(selected) => (
-              <Button
-                size="xs"
-                variant="subtle"
-                colorPalette="blue"
-                onClick={() => void downloadRemoteEntries(selected)}
-              >
-                {t('files.downloadSelected', { count: selected.length })}
-              </Button>
+              <>
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  colorPalette="blue"
+                  onClick={() => void downloadRemoteEntries(selected)}
+                >
+                  {t('files.downloadSelected', { count: selected.length })}
+                </Button>
+                {selected.length === 1 && !selected[0].isDir && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => openChecksum('remote', selected[0])}
+                  >
+                    {t('files.checksum')}
+                  </Button>
+                )}
+              </>
             )}
           />
         </Flex>
       )}
 
+      {checksumTarget && (
+        <ChecksumModal
+          isOpen
+          scope={checksumTarget.scope}
+          sessionId={checksumTarget.sessionId}
+          filePath={checksumTarget.filePath}
+          fileName={checksumTarget.fileName}
+          onClose={() => setChecksumTarget(null)}
+        />
+      )}
       {fileSearch && (
         <FileSearchModal
           isOpen
