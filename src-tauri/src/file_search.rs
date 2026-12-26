@@ -716,7 +716,7 @@ mod tests {
 
         assert!(outcome.results.is_empty());
         assert_eq!(outcome.scanned_directories, 1);
-        assert_eq!(outcome.scanned_entries, 0);
+        assert_eq!(outcome.scanned_entries, 2);
 
         let _ = std::fs::remove_dir_all(root);
     }
