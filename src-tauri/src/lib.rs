@@ -3,6 +3,7 @@ pub mod command_history;
 mod credentials;
 pub mod diagnostics;
 mod diagnostics_report;
+pub mod file_checksum;
 pub mod file_search;
 mod health;
 pub mod known_hosts;
@@ -35,6 +36,7 @@ use crate::command_history::{
     CommandHistoryStatus,
 };
 use crate::credentials::CredentialService;
+use crate::file_checksum::{ChecksumResult, ChecksumVerification};
 use crate::file_search::{SearchManager, SearchOutcome};
 use crate::health::{collect_health, HealthSnapshot};
 use crate::known_hosts::KnownHostsService;
@@ -1618,6 +1620,32 @@ fn file_search_cancel(manager: State<'_, SearchManager>, search_id: String) -> b
 }
 
 #[tauri::command]
+async fn local_checksum(path: String) -> Result<ChecksumResult, String> {
+    crate::file_checksum::checksum_local(&path).await
+}
+
+#[tauri::command]
+async fn sftp_checksum(
+    state: State<'_, AppState>,
+    session_id: String,
+    remote_path: String,
+) -> Result<ChecksumResult, String> {
+    let sftp = state
+        .sftp_sessions
+        .lock()
+        .await
+        .get(&session_id)
+        .cloned()
+        .ok_or("SFTP session not found")?;
+    crate::file_checksum::checksum_remote(&sftp, &remote_path).await
+}
+
+#[tauri::command]
+fn checksum_verify(expected: String, actual: String) -> ChecksumVerification {
+    crate::file_checksum::verify_checksum(&expected, &actual)
+}
+
+#[tauri::command]
 async fn local_list_dir(
     app_handle: AppHandle,
     path: Option<String>,
@@ -2094,6 +2122,9 @@ pub fn run() {
             local_search_files,
             sftp_search_files,
             file_search_cancel,
+            local_checksum,
+            sftp_checksum,
+            checksum_verify,
             local_list_dir,
             local_create_dir,
             local_rename,

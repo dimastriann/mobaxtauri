@@ -1339,6 +1339,47 @@ async fn remote_search_finds_nested_names_with_metadata() {
 }
 
 #[tokio::test]
+async fn checksum_remote_streams_files_and_rejects_folders() {
+    use sha2::{Digest, Sha256};
+
+    let ctx = TestContext::start("sftp-checksum", HostTrust::Trusted, AuthorizedKey::None).await;
+    std::fs::write(ctx.sftp_root.join("abc.txt"), b"abc").expect("seed abc file");
+    let big_data: Vec<u8> = (0..(70_000 + 321))
+        .map(|index| (index % 251) as u8)
+        .collect();
+    std::fs::write(ctx.sftp_root.join("big.bin"), &big_data).expect("seed big file");
+    std::fs::create_dir(ctx.sftp_root.join("folder")).expect("seed folder");
+    let sftp = ctx.connected_sftp().await;
+
+    let small = mobaxtauri_lib::file_checksum::checksum_remote(&sftp, "/abc.txt")
+        .await
+        .expect("small checksum succeeds");
+    assert_eq!(small.algorithm, "SHA-256");
+    assert_eq!(
+        small.digest,
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    assert_eq!(small.size, 3);
+    assert_eq!(small.path, "/abc.txt");
+
+    let expected_big = Sha256::digest(&big_data)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    let big = mobaxtauri_lib::file_checksum::checksum_remote(&sftp, "/big.bin")
+        .await
+        .expect("multi-chunk checksum succeeds");
+    assert_eq!(big.digest, expected_big);
+    assert_eq!(big.size, big_data.len() as u64);
+
+    assert!(
+        mobaxtauri_lib::file_checksum::checksum_remote(&sftp, "/folder")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
 async fn remote_search_respects_caps_and_cancellation() {
     let ctx = TestContext::start("sftp-search-caps", HostTrust::Trusted, AuthorizedKey::None).await;
     std::fs::write(ctx.sftp_root.join("match-1.txt"), b"1").expect("seed match one");
