@@ -1,0 +1,202 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Provider } from './ui/provider';
+import SftpWorkspace from './SftpWorkspace';
+import { useSftpStore, type SftpFile } from '../store/useSftpStore';
+import { useLocalFilesStore } from '../store/useLocalFilesStore';
+import { useSessionStore } from '../store/useSessionStore';
+import { useLocaleStore } from '../store/useLocaleStore';
+import type { LocalFileEntry } from '../types/localFiles';
+
+const { askMock, writeTextMock } = vi.hoisted(() => ({
+  askMock: vi.fn(),
+  writeTextMock: vi.fn(),
+}));
+vi.mock('@tauri-apps/plugin-dialog', () => ({ ask: askMock }));
+vi.mock('@tauri-apps/plugin-clipboard-manager', () => ({ writeText: writeTextMock }));
+
+const invoke = () =>
+  (
+    window as unknown as {
+      __TAURI_INTERNALS__: { invoke: ReturnType<typeof vi.fn> };
+    }
+  ).__TAURI_INTERNALS__.invoke;
+
+const callsFor = (command: string) =>
+  invoke().mock.calls.filter(([calledCommand]) => calledCommand === command);
+
+const localEntries: LocalFileEntry[] = [
+  {
+    name: 'local-folder',
+    path: 'C:\\work\\local-folder',
+    isDir: true,
+    isFile: false,
+    isSymlink: false,
+    size: 0,
+    modified: 1_700_000_000,
+  },
+  {
+    name: 'local-notes.txt',
+    path: 'C:\\work\\local-notes.txt',
+    isDir: false,
+    isFile: true,
+    isSymlink: false,
+    size: 12,
+    modified: 1_700_000_100,
+  },
+];
+
+const remoteFiles: SftpFile[] = [
+  {
+    name: 'remote-dir',
+    is_dir: true,
+    is_file: false,
+    size: 0,
+    modified: 1_700_000_000,
+    uid: 1000,
+    gid: 1000,
+    permissions: 'drwxr-xr-x',
+    mode: 0o755,
+  },
+  {
+    name: 'remote-report.txt',
+    is_dir: false,
+    is_file: true,
+    size: 25,
+    modified: 1_700_000_100,
+    uid: 1000,
+    gid: 1000,
+    permissions: '-rw-r--r--',
+    mode: 0o644,
+  },
+  {
+    name: 'server.js',
+    is_dir: false,
+    is_file: true,
+    size: 40,
+    modified: 1_700_000_200,
+    uid: 1000,
+    gid: 1000,
+    permissions: '-rw-r--r--',
+    mode: 0o644,
+  },
+];
+
+const renderWorkspace = () =>
+  render(
+    <Provider>
+      <SftpWorkspace />
+    </Provider>,
+  );
+
+const waitForPanes = async () => {
+  expect(await screen.findByText('local-notes.txt')).toBeInTheDocument();
+  expect(await screen.findByText('remote-report.txt')).toBeInTheDocument();
+};
+
+const rowFor = (name: string): HTMLElement => {
+  const row = screen.getByText(name).closest<HTMLElement>('[data-pane-row]');
+  expect(row).not.toBeNull();
+  return row!;
+};
+
+describe('SftpWorkspace file tools', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    askMock.mockReset();
+    askMock.mockResolvedValue(true);
+    writeTextMock.mockReset();
+    writeTextMock.mockResolvedValue(undefined);
+    invoke().mockReset();
+    useLocaleStore.setState({ locale: 'en' });
+    useLocalFilesStore.setState({
+      currentPath: null,
+      parent: null,
+      entries: [],
+      isLoading: false,
+      error: null,
+    });
+    useSftpStore.getState().reset();
+    useSessionStore.setState({
+      sessions: [
+        {
+          id: 'ssh-prod',
+          name: 'Production',
+          type: 'ssh',
+          host: 'prod.example',
+          user: 'deploy',
+          status: 'connected',
+        },
+      ],
+      openTabs: ['ssh-prod'],
+      activeSessionId: 'ssh-prod',
+    });
+    invoke().mockImplementation(async (command: string, args?: Record<string, unknown>) => {
+      if (command === 'local_list_dir') {
+        return { path: 'C:\\work', parent: null, entries: localEntries };
+      }
+      if (command === 'sftp_list_dir') return remoteFiles;
+      if (command === 'sftp_remove_many') {
+        return { removed: (args?.paths as string[]) ?? [], failures: [] };
+      }
+      return undefined;
+    });
+  });
+
+  it('creates, renames, copies paths, and batch-deletes remote entries', async () => {
+    renderWorkspace();
+    await waitForPanes();
+
+    fireEvent.click(screen.getByRole('button', { name: 'New remote folder' }));
+    let dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByPlaceholderText('Folder name'), {
+      target: { value: 'releases' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+    await waitFor(() =>
+      expect(callsFor('sftp_create_dir')[0]?.[1]).toEqual({
+        sessionId: 'ssh-prod',
+        path: '/releases',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(rowFor('remote-report.txt'));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Rename remote entry')).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByPlaceholderText('remote-report.txt'), {
+      target: { value: 'archive.txt' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+    await waitFor(() =>
+      expect(callsFor('sftp_rename')[0]?.[1]).toEqual({
+        sessionId: 'ssh-prod',
+        oldPath: '/remote-report.txt',
+        newPath: '/archive.txt',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(rowFor('remote-dir'), { ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'Copy paths (2)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy paths (2)' }));
+    await waitFor(() =>
+      expect(writeTextMock).toHaveBeenCalledWith('/remote-dir\n/remote-report.txt'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(askMock).toHaveBeenCalledWith(
+        'Delete 2 selected remote entries? Folders and their contents are removed.',
+        expect.objectContaining({ title: 'Delete remote entries', kind: 'warning' }),
+      ),
+    );
+    await waitFor(() =>
+      expect(callsFor('sftp_remove_many')[0]?.[1]).toEqual({
+        sessionId: 'ssh-prod',
+        paths: ['/remote-dir', '/remote-report.txt'],
+      }),
+    );
+  });
+});

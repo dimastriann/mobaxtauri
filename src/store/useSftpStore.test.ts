@@ -427,4 +427,51 @@ describe('useSftpStore', () => {
       destName: 'a.txt',
     });
   });
+
+  it('creates, renames, and batch-removes explicit remote paths', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    vi.mocked(invoke).mockReset();
+    useSftpStore.setState({ currentPath: '/srv' });
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      if (command === 'sftp_remove_many') {
+        return { removed: ['/srv/a.txt', '/srv/nested'], failures: [] };
+      }
+      if (command === 'sftp_list_dir') return [];
+      return undefined;
+    });
+
+    await useSftpStore.getState().createDirPath('session-1', '/srv/new folder');
+    await useSftpStore.getState().renamePath('session-1', '/srv/old.txt', '/srv/new.txt');
+    const removed = await useSftpStore
+      .getState()
+      .removePaths('session-1', ['/srv/a.txt', '/srv/nested']);
+
+    expect(invoke).toHaveBeenCalledWith('sftp_create_dir', {
+      sessionId: 'session-1',
+      path: '/srv/new folder',
+    });
+    expect(invoke).toHaveBeenCalledWith('sftp_rename', {
+      sessionId: 'session-1',
+      oldPath: '/srv/old.txt',
+      newPath: '/srv/new.txt',
+    });
+    expect(invoke).toHaveBeenCalledWith('sftp_remove_many', {
+      sessionId: 'session-1',
+      paths: ['/srv/a.txt', '/srv/nested'],
+    });
+    expect(removed.removed).toEqual(['/srv/a.txt', '/srv/nested']);
+  });
+
+  it('surfaces explicit remote operation errors to callers', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    vi.mocked(invoke).mockReset();
+    vi.mocked(invoke).mockRejectedValueOnce(new Error('session gone'));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(useSftpStore.getState().removePaths('session-1', ['/srv/a.txt'])).rejects.toThrow(
+      'session gone',
+    );
+    expect(useSftpStore.getState().error).toContain('session gone');
+    consoleError.mockRestore();
+  });
 });

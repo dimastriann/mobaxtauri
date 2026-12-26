@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Flex, HStack, Text } from '@chakra-ui/react';
 import { ask } from '@tauri-apps/plugin-dialog';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import FilePane, { type FilePaneReveal, type PaneEntry } from './FilePane';
 import FileSearchModal from './FileSearchModal';
 import ChecksumModal from './ChecksumModal';
@@ -36,6 +37,9 @@ const SftpWorkspace: React.FC = () => {
   const fetchRemote = useSftpStore((state) => state.fetchDirectory);
   const cdRemote = useSftpStore((state) => state.cd);
   const openRemoteFile = useSftpStore((state) => state.openFile);
+  const createRemoteDirPath = useSftpStore((state) => state.createDirPath);
+  const renameRemotePath = useSftpStore((state) => state.renamePath);
+  const removeRemotePaths = useSftpStore((state) => state.removePaths);
 
   const localPath = useLocalFilesStore((state) => state.currentPath);
   const localParent = useLocalFilesStore((state) => state.parent);
@@ -51,6 +55,9 @@ const SftpWorkspace: React.FC = () => {
   const removeLocalEntries = useLocalFilesStore((state) => state.removeMany);
 
   const [localPrompt, setLocalPrompt] = useState<
+    { kind: 'new-folder' } | { kind: 'rename'; entry: PaneEntry } | null
+  >(null);
+  const [remotePrompt, setRemotePrompt] = useState<
     { kind: 'new-folder' } | { kind: 'rename'; entry: PaneEntry } | null
   >(null);
   const [syncOpen, setSyncOpen] = useState(false);
@@ -251,6 +258,94 @@ const SftpWorkspace: React.FC = () => {
     })();
   };
 
+  const copySelectedPaths = async (entries: PaneEntry[]) => {
+    if (entries.length === 0) return;
+    try {
+      await writeText(entries.map((entry) => entry.path).join('\n'));
+      toaster.create({
+        title:
+          entries.length === 1
+            ? t('files.pathCopied')
+            : t('files.pathsCopied', { count: entries.length }),
+        type: 'success',
+      });
+    } catch {
+      toaster.create({ title: t('files.copyPathsFailed'), type: 'error' });
+    }
+  };
+
+  const confirmRemotePrompt = async (values: Record<string, string>) => {
+    const prompt = remotePrompt;
+    const name = values.name?.trim();
+    setRemotePrompt(null);
+    if (!prompt || !name || !activeSession) return;
+    try {
+      if (prompt.kind === 'new-folder') {
+        await createRemoteDirPath(activeSession.id, joinRemotePath(remotePath, name));
+        toaster.create({
+          title: t('files.remoteFolderCreated'),
+          description: name,
+          type: 'success',
+        });
+      } else {
+        const slash = prompt.entry.path.lastIndexOf('/');
+        const parent = slash > 0 ? prompt.entry.path.slice(0, slash) : '/';
+        const newPath = joinRemotePath(parent, name);
+        if (newPath === prompt.entry.path) return;
+        await renameRemotePath(activeSession.id, prompt.entry.path, newPath);
+        toaster.create({
+          title: t('files.remoteRenamed'),
+          description: name,
+          type: 'success',
+        });
+      }
+    } catch (error) {
+      toaster.create({
+        title: t('files.remoteOperationFailed'),
+        description: String(error),
+        type: 'error',
+      });
+    }
+  };
+
+  const deleteRemoteEntries = async (entries: PaneEntry[]) => {
+    if (!activeSession || entries.length === 0) return;
+    const confirmed = await ask(t('files.remoteDeleteConfirm', { count: entries.length }), {
+      title: t('files.remoteDeleteTitle'),
+      kind: 'warning',
+      okLabel: t('files.delete'),
+      cancelLabel: t('common.cancel'),
+    });
+    if (!confirmed) return;
+    try {
+      const result = await removeRemotePaths(
+        activeSession.id,
+        entries.map((entry) => entry.path),
+      );
+      if (result.failures.length > 0) {
+        toaster.create({
+          title: t('files.remoteDeleteFailed'),
+          description: result.failures
+            .slice(0, 3)
+            .map((failure) => `${failure.path}: ${failure.message}`)
+            .join('\n'),
+          type: 'error',
+        });
+      } else {
+        toaster.create({
+          title: t('files.remoteDeleted', { count: result.removed.length }),
+          type: 'success',
+        });
+      }
+    } catch (error) {
+      toaster.create({
+        title: t('files.remoteOperationFailed'),
+        description: String(error),
+        type: 'error',
+      });
+    }
+  };
+
   const confirmLocalPrompt = async (values: Record<string, string>) => {
     const prompt = localPrompt;
     const name = values.name?.trim();
@@ -389,6 +484,7 @@ const SftpWorkspace: React.FC = () => {
                 <Button
                   size="xs"
                   variant="ghost"
+                  aria-label={t('files.newFolderTitle')}
                   onClick={() => setLocalPrompt({ kind: 'new-folder' })}
                 >
                   {t('files.newFolder')}
@@ -431,6 +527,11 @@ const SftpWorkspace: React.FC = () => {
                     {t('files.checksum')}
                   </Button>
                 )}
+                <Button size="xs" variant="ghost" onClick={() => void copySelectedPaths(selected)}>
+                  {selected.length === 1
+                    ? t('files.copyPath')
+                    : t('files.copyPaths', { count: selected.length })}
+                </Button>
                 <Button
                   size="xs"
                   variant="ghost"
@@ -474,14 +575,24 @@ const SftpWorkspace: React.FC = () => {
             acceptMime={LOCAL_DRAG_MIME}
             onDropEntries={(entries) => void uploadLocalEntries(entries)}
             toolbar={
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => openFileSearch('remote')}
-                disabled={!activeSession || activeSession.status !== 'connected'}
-              >
-                {t('files.search')}
-              </Button>
+              <>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  aria-label={t('files.newFolderTitleRemote')}
+                  onClick={() => setRemotePrompt({ kind: 'new-folder' })}
+                >
+                  {t('files.newFolder')}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => openFileSearch('remote')}
+                  disabled={!activeSession || activeSession.status !== 'connected'}
+                >
+                  {t('files.search')}
+                </Button>
+              </>
             }
             actions={(selected) => (
               <>
@@ -493,6 +604,15 @@ const SftpWorkspace: React.FC = () => {
                 >
                   {t('files.downloadSelected', { count: selected.length })}
                 </Button>
+                {selected.length === 1 && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => setRemotePrompt({ kind: 'rename', entry: selected[0] })}
+                  >
+                    {t('files.rename')}
+                  </Button>
+                )}
                 {selected.length === 1 && !selected[0].isDir && (
                   <Button
                     size="xs"
@@ -502,6 +622,19 @@ const SftpWorkspace: React.FC = () => {
                     {t('files.checksum')}
                   </Button>
                 )}
+                <Button size="xs" variant="ghost" onClick={() => void copySelectedPaths(selected)}>
+                  {selected.length === 1
+                    ? t('files.copyPath')
+                    : t('files.copyPaths', { count: selected.length })}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  colorPalette="red"
+                  onClick={() => void deleteRemoteEntries(selected)}
+                >
+                  {t('files.delete')}
+                </Button>
               </>
             )}
           />
@@ -539,6 +672,26 @@ const SftpWorkspace: React.FC = () => {
           await refreshLocal();
           if (activeFileSessionId) await fetchRemote(activeFileSessionId);
         }}
+      />
+      <PromptModal
+        isOpen={remotePrompt !== null}
+        title={
+          remotePrompt?.kind === 'rename'
+            ? t('files.renameTitleRemote')
+            : t('files.newFolderTitleRemote')
+        }
+        fields={[
+          {
+            key: 'name',
+            label: t('files.name'),
+            placeholder:
+              remotePrompt?.kind === 'rename'
+                ? remotePrompt.entry.name
+                : t('files.namePlaceholder'),
+          },
+        ]}
+        onConfirm={(values) => void confirmRemotePrompt(values)}
+        onClose={() => setRemotePrompt(null)}
       />
       <PromptModal
         isOpen={localPrompt !== null}

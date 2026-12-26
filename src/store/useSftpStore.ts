@@ -85,7 +85,10 @@ interface SftpState {
   renameFile: (sessionId: string, oldName: string, newName: string) => Promise<void>;
   deleteFile: (sessionId: string, name: string, isDir: boolean) => Promise<void>;
   deleteFiles: (sessionId: string, names: string[]) => Promise<SftpRemoveManyResult>;
+  removePaths: (sessionId: string, paths: string[]) => Promise<SftpRemoveManyResult>;
   createDir: (sessionId: string, dirName: string) => Promise<void>;
+  createDirPath: (sessionId: string, path: string) => Promise<void>;
+  renamePath: (sessionId: string, oldPath: string, newPath: string) => Promise<void>;
   createFile: (sessionId: string, fileName: string) => Promise<void>;
   updateTransfer: (transfer: SftpTransferEvent) => void;
   retryTransfer: (transferId: string) => Promise<void>;
@@ -834,7 +837,12 @@ export const useSftpStore = create<SftpState>((set, get) => {
       const newPath = state.currentPath.endsWith('/')
         ? `${state.currentPath}${newName}`
         : `${state.currentPath}/${newName}`;
+      await get()
+        .renamePath(sessionId, oldPath, newPath)
+        .catch(() => undefined);
+    },
 
+    renamePath: async (sessionId, oldPath, newPath) => {
       try {
         set({ isLoading: true, error: null });
         await invoke('sftp_rename', {
@@ -846,6 +854,7 @@ export const useSftpStore = create<SftpState>((set, get) => {
       } catch (err) {
         console.error(err);
         set({ error: String(err), isLoading: false });
+        throw err;
       }
     },
 
@@ -876,7 +885,10 @@ export const useSftpStore = create<SftpState>((set, get) => {
           ? `${state.currentPath}${name}`
           : `${state.currentPath}/${name}`,
       );
+      return get().removePaths(sessionId, paths);
+    },
 
+    removePaths: async (sessionId, paths) => {
       try {
         set({ error: null });
         const result = await invoke<SftpRemoveManyResult>('sftp_remove_many', {
@@ -897,7 +909,12 @@ export const useSftpStore = create<SftpState>((set, get) => {
       const path = state.currentPath.endsWith('/')
         ? `${state.currentPath}${dirName}`
         : `${state.currentPath}/${dirName}`;
+      await get()
+        .createDirPath(sessionId, path)
+        .catch(() => undefined);
+    },
 
+    createDirPath: async (sessionId, path) => {
       try {
         set({ isLoading: true, error: null });
         await invoke('sftp_create_dir', {
@@ -908,6 +925,7 @@ export const useSftpStore = create<SftpState>((set, get) => {
       } catch (err) {
         console.error(err);
         set({ error: String(err), isLoading: false });
+        throw err;
       }
     },
 
