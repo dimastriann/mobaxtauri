@@ -26,6 +26,7 @@ pub mod sftp_utils;
 pub mod ssh;
 pub mod ssh_keys;
 pub mod startup;
+pub mod terminal_links;
 pub mod terminal_theme;
 pub mod transfers;
 mod vault_key;
@@ -748,6 +749,18 @@ fn webview_clear_data(app_handle: AppHandle) -> Result<(), String> {
     window
         .clear_all_browsing_data()
         .map_err(|error| format!("Failed to clear webview data: {error}"))
+}
+
+/// Open an HTTP(S) terminal link in the default browser after strict validation.
+#[tauri::command]
+fn terminal_open_http_url(app_handle: AppHandle, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let parsed = crate::terminal_links::validate_external_http_url(&url)?;
+    log::info!("Opening terminal link in the default browser");
+    app_handle
+        .opener()
+        .open_url(parsed.as_str(), None::<&str>)
+        .map_err(|error| format!("Failed to open link: {error:?}"))
 }
 
 /// Open the folder that holds the application log files.
@@ -2031,6 +2044,7 @@ pub fn run() {
             local_shell_close,
             local_shell_options,
             runtime_info,
+            terminal_open_http_url,
             diagnostics_export_report,
             ssh_trust_host_key,
             known_hosts_list,
