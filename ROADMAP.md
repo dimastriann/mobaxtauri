@@ -152,6 +152,13 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Files workspace remote new folder, rename, recursive batch delete, copy path(s), plus local copy path(s)
 - [x] Symlink-safe recursive SFTP batch removal with live metadata classification and per-path failures
 
+## v0.23.0: terminal links and selection tools
+
+- [x] Guarded HTTP(S) and OSC 8 terminal links with actual-target hover and Ctrl/Cmd+click opening through a Rust URL allowlist
+- [x] Right-click terminal menu with Open link, Copy link, Copy selection, Paste, and Select all
+- [x] Terminal search match decorations, current/total and no-results feedback, Enter/Shift+Enter navigation, and Ctrl/Cmd+F
+- [x] Detached-window clipboard read/write permissions for terminal selection actions
+
 ## Later: broader workflows
 
 - [x] SSH agent support

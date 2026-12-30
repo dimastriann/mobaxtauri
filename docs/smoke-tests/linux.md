@@ -27,6 +27,7 @@ Version: ______ Distro: ______ Desktop: ______ Tester: ______ Date: ______
 - [ ] Resize and full-screen TUIs, UTF-8/CJK output, search.
 - [ ] Recording export, snippets, command palette.
 - [ ] Close confirmation with live sessions.
+- [ ] Terminal link hover/open, search counts, and right-click selection actions work.
 
 ## SFTP and tunnels
 

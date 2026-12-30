@@ -1,6 +1,6 @@
 # IPC reference
 
-All Tauri commands are implemented in `src-tauri/src/lib.rs` and registered in the `tauri::generate_handler!` list near the bottom of the file (101 commands at version 0.22.0). Payload fields use camelCase on the wire. Commands return `Result<T, String>` unless noted; error strings are user-presentation messages, and the frontend only branches on a few documented sentinels.
+All Tauri commands are implemented in `src-tauri/src/lib.rs` and registered in the `tauri::generate_handler!` list near the bottom of the file (102 commands at version 0.23.0). Payload fields use camelCase on the wire. Commands return `Result<T, String>` unless noted; error strings are user-presentation messages, and the frontend only branches on a few documented sentinels.
 
 ## SSH session
 
@@ -14,6 +14,7 @@ All Tauri commands are implemented in `src-tauri/src/lib.rs` and registered in t
 | `ssh_detach_window` | Create or focus the pop-out window `detached-<sanitized id>` at `index.html?detached=<id>` |
 | `ssh_resize` | Send PTY window change (`cols`, `rows`) with a 3 s timeout |
 | `ssh_detect_os` | Probe remote `/etc/os-release` ID or `uname -s`; returns a lowercase OS hint or `unknown` |
+| `terminal_open_http_url` | Validate an absolute HTTP(S) URL with a host and no embedded credentials, then open it in the default browser without logging the raw URL |
 
 ## Authentication, host keys, and credentials
 

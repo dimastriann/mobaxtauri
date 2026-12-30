@@ -52,13 +52,32 @@ Hover a connected SSH tab to reveal the pop-out icon (**Pop out to its own windo
 - Closing the pop-out window disconnects the session.
 - Because the pop-out runs a separate webview with its own memory, a password that was only kept in memory is not available there; a dropped session falls back to the normal password prompt or saved vault credential.
 
+## Terminal links
+
+Printed HTTP(S) URLs and OSC 8 hyperlinks in SSH and local terminals are detected without modifying the shell output.
+
+- Hover a link to see a tooltip with the **actual destination URI** and the **Ctrl/Cmd+click to open** hint. For OSC 8 links, the visible label is not trusted; the tooltip always shows the real target.
+- **Ctrl/Cmd+left-click** opens the link in your default browser. A plain click keeps normal terminal selection behavior.
+- Only absolute `http://` and `https://` links with a host are supported. Links with embedded credentials, local file paths, `file:`, `mailto:`, `javascript:`, and other schemes are rejected.
+- Opening goes through MobaXTauri's validated external-opener path. Raw URLs are not written to the application log.
+
 ## Terminal search
 
-Press `Ctrl+F` inside a terminal to open the search bar in the upper-right corner.
+Press `Ctrl+F` or `Ctrl/Cmd+F` inside a terminal to open the search bar in the upper-right corner.
 
-- Type to search incrementally.
-- `Enter` jumps to the next match; **Previous** and **Next** navigate matches.
-- `Esc` or **Close** closes the search bar.
+- Type to search incrementally. Matches are highlighted and the status shows the current position out of the total, such as `2 of 7`, or **No results**.
+- `Enter` jumps to the next match and `Shift+Enter` to the previous match; **Previous** and **Next** do the same.
+- `Esc` or **Close** closes the search bar and clears highlights. `Ctrl+Shift+F` remains the session-search shortcut.
+
+## Right-click actions
+
+Right-click inside a terminal (not on a search field) to open the terminal menu:
+
+- **Open link** and **Copy link** appear when the pointer is over a supported HTTP(S) or OSC 8 link. Open uses the same validated external-opener path as Ctrl/Cmd+click.
+- **Copy selection** appears when text is selected and copies the exact selected terminal text.
+- **Paste** reads the clipboard and sends it through the terminal input path, so password-mode and connection guards still apply.
+- **Select all** selects the entire terminal buffer.
+- Press `Esc` or click outside the menu to dismiss it.
 
 ## Recording and export
 

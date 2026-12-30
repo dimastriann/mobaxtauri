@@ -57,7 +57,7 @@ MobaXTauri is a single repository containing the React frontend, the Rust/Tauri 
 | Path | Contents |
 | :--- | :--- |
 | `src/App.tsx` | Top-level view state (`dashboard`, `terminals`, `files`), quick connect, keyboard shortcuts, sidebar context menus, workspace restore, startup banners |
-| `src/components/Terminal.tsx` | Xterm lifecycle, connect/auth prompting, auto-reconnect, search, recording, broadcast, snippets, detached attach mode |
+| `src/components/Terminal.tsx`, `TerminalContextMenu.tsx` | Xterm lifecycle, connect/auth prompting, auto-reconnect, links, search feedback, selection menu, recording, broadcast, snippets, detached attach mode |
 | `src/components/Sidebar.tsx` | Session list, folders, multi-select, search, snippets and SFTP/tunnel panel tabs |
 | `src/components/SftpWorkspace.tsx`, `FilePane.tsx`, `FileSearchModal.tsx`, `ChecksumModal.tsx` | Dual-pane local/remote workspace, recursive search and reveal, checksums, remote file actions |
 | `src/components/SftpSidebar.tsx` | Compact SFTP explorer for the active session |
@@ -80,7 +80,7 @@ MobaXTauri is a single repository containing the React frontend, the Rust/Tauri 
 | `persistence.rs` | App data schema, migrations, atomic saves, selective backup export |
 | `sftp_*.rs`, `file_search.rs`, `file_checksum.rs`, `transfers.rs` | SFTP browsing, recursive search, streaming checksums, transfers, resume, sync, permissions, conflict handling, queue/throttle |
 | `port_forward.rs`, `local_shell.rs`, `local_fs.rs` | Tunnels, PTY shells, local filesystem operations |
-| `ssh_keys.rs`, `command_history.rs`, `session_log.rs`, `recording.rs`, `terminal_theme.rs` | Key manager, history store, plain-text logs, SVG recording, built-in themes |
+| `ssh_keys.rs`, `command_history.rs`, `session_log.rs`, `recording.rs`, `terminal_theme.rs`, `terminal_links.rs` | Key manager, history store, plain-text logs, SVG recording, built-in themes, terminal URL validation |
 | `startup.rs`, `diagnostics.rs`, `diagnostics_report.rs`, `health.rs` | Startup beacon/safe mode, per-connection diagnostics, support report, remote health probe |
 | `test_fixtures/`, `tests/ssh_integration.rs` | Synthetic keys and integration suite |
 

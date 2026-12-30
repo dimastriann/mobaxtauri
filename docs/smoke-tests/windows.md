@@ -31,6 +31,7 @@ Version: ______ OS: ______ Tester: ______ Date: ______
 - [ ] `vim` with UTF-8/CJK text and `htop` render correctly.
 - [ ] Search, recording export, snippets, and command palette work.
 - [ ] Closing with live sessions asks for confirmation.
+- [ ] Terminal link hover/open, search counts, and right-click selection actions work.
 
 ## SFTP and tunnels
 

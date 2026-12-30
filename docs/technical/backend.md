@@ -34,6 +34,7 @@ The Rust backend lives in `src-tauri/src/`. `lib.rs` declares modules, owns `App
 | `session_log.rs` | `SessionLogService`, `SessionLogWriter` | Opt-in plain-text logging, ANSI stripping, retention |
 | `recording.rs` | `export_svg` | SVG terminal transcript export |
 | `terminal_theme.rs` | `TerminalTheme` | Nine built-in terminal color schemes |
+| `terminal_links.rs` | `validate_external_http_url` | Strict HTTP(S) URL allowlist before terminal links reach the OS opener |
 | `startup.rs` | `StartupService`, `StartupReport` | Startup beacon phases, failure counter, safe-mode decision |
 | `diagnostics.rs` | `DiagnosticsService`, `ConnectionDiagnostics` | Per-session connection timings and metadata |
 | `diagnostics_report.rs` | `build_report`, `redact_line` | Redacted support report from environment, beacon, and log tails |
@@ -50,6 +51,12 @@ The Rust backend lives in `src-tauri/src/`. `lib.rs` declares modules, owns `App
 - Activity timestamps update on input writes and output batches; the health monitor uses them for idle-session close.
 - Disconnecting removes the session handle, SFTP cache/home, cancels session transfers and forwards, and cancels pending auth prompts.
 - Host-key verification fails closed if the known-hosts store cannot be read; certificate host keys are refused.
+
+### Terminal links and clipboard
+
+- Terminal links are restricted to absolute HTTP(S) URLs with a host; embedded credentials, whitespace/control characters, local paths, and other schemes are rejected before opening.
+- `terminal_open_http_url` owns the final policy check and the opener call; raw URLs are never logged. Printed URLs use the default `@xterm/addon-web-links` HTTP(S) regex, while OSC 8 uses xterm's built-in link handler with `allowNonHttpProtocols: false`.
+- Both link mechanisms require Ctrl/Cmd+left-click and report the actual target on hover. Context-menu Paste uses the clipboard plugin followed by `term.paste`, keeping the normal input and password-mode paths; detached windows grant only clipboard text read/write.
 
 ### Transfers
 

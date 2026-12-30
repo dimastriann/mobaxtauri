@@ -28,6 +28,7 @@ Version: ______ OS: ______ Tester: ______ Date: ______
 - [ ] UTF-8/CJK/emoji output and search work.
 - [ ] Recording export, snippets, and command palette work.
 - [ ] Closing with live sessions asks for confirmation.
+- [ ] Terminal link hover/open, search counts, and right-click selection actions work.
 
 ## SFTP and tunnels
 

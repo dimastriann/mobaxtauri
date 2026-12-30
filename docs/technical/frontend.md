@@ -54,11 +54,11 @@ Every open tab has a session ID used as the key for all backend services (SSH se
 
 `src/components/Terminal.tsx` is the largest component and owns the Xterm.js lifecycle:
 
-- **Rendering**: Xterm.js 6 with fit, search, unicode11, and WebGL addons. WebGL context loss or failure falls back to the DOM renderer; safe mode always uses the DOM renderer.
+- **Rendering**: Xterm.js 6 with fit, search, unicode11, web-links, and WebGL addons. WebGL context loss or failure falls back to the DOM renderer; safe mode always uses the DOM renderer.
 - **Output**: `terminal-data-<sessionId>` events feed `utils/terminalOutput.ts`, which bounds the queue (4 MiB), marks drops, and writes at most 256 KiB per animation frame. UTF-8 boundary handling happens in Rust before emission.
 - **Input**: xterm data goes directly to `ssh_send_data` or `local_shell_write` (the deliberate keystroke-to-IPC path). Password and passphrase prompt modes buffer masked input in refs and never send it to the terminal or broadcast.
 - **Resize**: fit changes call `ssh_resize` or `local_shell_resize`; a ResizeObserver refits when split panes change size.
-- **Search and recording**: `Ctrl+F` drives the xterm search addon; the recording pill captures xterm buffer lines and calls `export_terminal_recording` to write an SVG.
+- **Search, links, and selection**: `Ctrl/Cmd+F` drives decorated xterm search with current/total and no-results feedback; Enter/Shift+Enter navigate matches. Hover/click handlers route printed HTTP(S) and OSC 8 links through `terminal_open_http_url`; the right-click `TerminalContextMenu` offers link, selection, clipboard, and select-all actions. The recording pill captures xterm buffer lines and calls `export_terminal_recording` to write an SVG.
 - **Auto-reconnect**: `utils/reconnectPolicy.ts` computes `min(2^(attempt-1), maxDelaySecs)` seconds (default max 30 s) and `utils/connectEligibility.ts` decides whether a prompt-free reconnect is possible. The scheduler handles offline/online events, idle timeout exclusions, and safe-mode suppression.
 - **Broadcast input**: `utils/broadcastInput.ts` fans input from the focused pane to visible connected SSH panes only.
 - **Snippets**: the app emits `snippet-execute-<sessionId>`, which the terminal listener writes to the shell or SSH channel.
@@ -126,6 +126,7 @@ Per `AGENTS.md`, the following stay in TypeScript because they require webview c
 - Import parsers for OpenSSH config and MobaXterm bookmarks and merge/dedupe policy
 - UI-only preferences, locale lookup/interpolation, date and file-size formatting, sorting
 - Files search and checksum modal state, clipboard actions, search-result reveal/selection, and pane-owned editor navigation
+- Terminal hover-tooltip target, Ctrl/Cmd-click modifier checks, right-click menu visibility/state, and local search feedback formatting (URL policy is enforced in Rust)
 - Theme resolution and app-skin CSS variable application
 
 Data transformations, validation, and security decisions that do not need the DOM belong in Rust modules with tests.
