@@ -6,6 +6,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { invoke } from '@tauri-apps/api/core';
+import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { save } from '@tauri-apps/plugin-dialog';
 import { canConnectDirectly } from '../utils/connectEligibility';
 import { connectedBroadcastTargets } from '../utils/broadcastInput';
@@ -23,6 +24,7 @@ import {
 } from '../types/ssh';
 import HostKeyModal from './HostKeyModal';
 import SshAuthPromptModal from './SshAuthPromptModal';
+import TerminalContextMenu from './TerminalContextMenu';
 import { Box, HStack, Input, IconButton, Icon, Text } from '@chakra-ui/react';
 import { useColorMode } from './ui/color-mode';
 import { useTerminalAppearanceStore } from '../store/useTerminalAppearanceStore';
@@ -136,6 +138,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   const fitRef = useRef<FitAddon | null>(null);
   const searchAddonRef = useRef<SearchAddon | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const hoveredLinkRef = useRef<{ uri: string; x: number; y: number } | null>(null);
+  const menuLinkSnapshotRef = useRef<string | null>(null);
   const unlistenDataRef = useRef<UnlistenFn | null>(null);
   const isDisconnectedRef = useRef(false);
   const lastActivityUpdateRef = useRef(0);
@@ -172,6 +176,12 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   const [hoveredLink, setHoveredLink] = useState<{ uri: string; x: number; y: number } | null>(
     null,
   );
+  const [terminalMenu, setTerminalMenu] = useState<{
+    x: number;
+    y: number;
+    selection: string;
+    linkUri: string | null;
+  } | null>(null);
   const searchFeedback = describeTerminalSearch(searchText, searchResult);
 
   const closeTerminalSearch = useCallback(() => {
@@ -196,6 +206,47 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     },
     [],
   );
+
+  const openExternalLink = useCallback(
+    (rawUri: string) => {
+      const target = httpTerminalLinkTarget(rawUri);
+      if (!target) return;
+      void invoke('terminal_open_http_url', { url: target }).catch((error: unknown) => {
+        toaster.create({
+          title: t('terminal.linkOpenFailed'),
+          description: String(error),
+          type: 'error',
+        });
+      });
+    },
+    [t],
+  );
+
+  const copyTerminalText = async (text: string, successTitle: string) => {
+    try {
+      await writeText(text);
+      toaster.create({ title: successTitle, type: 'success' });
+    } catch (error) {
+      toaster.create({
+        title: t('terminal.copyFailed'),
+        description: String(error),
+        type: 'error',
+      });
+    }
+  };
+
+  const pasteIntoTerminal = async () => {
+    try {
+      const text = await readText();
+      if (text) xtermRef.current?.paste(text);
+    } catch (error) {
+      toaster.create({
+        title: t('terminal.pasteFailed'),
+        description: String(error),
+        type: 'error',
+      });
+    }
+  };
   const [hostKeyPrompt, setHostKeyPrompt] = useState<SshHostKeyEvent | null>(null);
   const [authPrompt, setAuthPrompt] = useState<SshAuthPromptEvent | null>(null);
   const [showBellFlash, setShowBellFlash] = useState(false);
@@ -633,23 +684,23 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     const showTerminalLink = (event: MouseEvent, rawUri: string) => {
       const target = httpTerminalLinkTarget(rawUri);
       if (!target) return;
-      setHoveredLink({ uri: target, ...positionLinkTooltip(event) });
+      const hovered = { uri: target, ...positionLinkTooltip(event) };
+      hoveredLinkRef.current = hovered;
+      setHoveredLink(hovered);
     };
-    const leaveTerminalLink = () => setHoveredLink(null);
+    const leaveTerminalLink = () => {
+      hoveredLinkRef.current = null;
+      setHoveredLink(null);
+    };
     const activateTerminalLink = (event: MouseEvent, rawUri: string) => {
       if (!isTerminalLinkModifierClick(event)) return;
       const target = httpTerminalLinkTarget(rawUri);
       if (!target) return;
       event.preventDefault();
       event.stopPropagation();
+      hoveredLinkRef.current = null;
       setHoveredLink(null);
-      void invoke('terminal_open_http_url', { url: target }).catch((error: unknown) => {
-        toaster.create({
-          title: t('terminal.linkOpenFailed'),
-          description: String(error),
-          type: 'error',
-        });
-      });
+      openExternalLink(target);
     };
 
     const term = new XTerm({
@@ -1283,6 +1334,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       ];
       unregisterInsert();
       searchResultsDisposable.dispose();
+      hoveredLinkRef.current = null;
       oscDisposables.forEach((disposable) => disposable.dispose());
       commandCapture.reset();
       window.removeEventListener('resize', handleResize);
@@ -1312,6 +1364,26 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   }, [sessionId]);
 
   // ── Fit when becoming visible (tab switch or view switch) ──
+  useEffect(() => {
+    if (!terminalMenu) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-terminal-menu]')) return;
+      setTerminalMenu(null);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setTerminalMenu(null);
+    };
+    window.addEventListener('pointerdown', handlePointerDown, true);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown, true);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [terminalMenu]);
+
   useEffect(() => {
     if (isVisible && fitRef.current && xtermRef.current) {
       // Use longer delay and retry to handle layout transitions
@@ -1394,6 +1466,17 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     void invoke('ssh_auth_cancel', { sessionId }).catch(() => {});
   };
 
+  const handleTerminalContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!terminalRef.current?.contains(event.target as Node)) return;
+    event.preventDefault();
+    const selection = xtermRef.current?.getSelection() ?? '';
+    const linkUri = menuLinkSnapshotRef.current ?? hoveredLinkRef.current?.uri ?? null;
+    menuLinkSnapshotRef.current = null;
+    hoveredLinkRef.current = null;
+    setHoveredLink(null);
+    setTerminalMenu({ x: event.clientX, y: event.clientY, selection, linkUri });
+  };
+
   return (
     <Box
       h="full"
@@ -1406,11 +1489,29 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       left={0}
       right={0}
       bottom={0}
-      onPointerDownCapture={() => {
+      onPointerDownCapture={(event) => {
+        if (event.button !== 0) return;
+        const target = event.target as Element | null;
+        if (
+          target?.closest(
+            'input, textarea, button, [role="dialog"], [data-terminal-menu], .xterm-helper-textarea',
+          )
+        ) {
+          return;
+        }
         if (!isFocused) onActivate();
         requestAnimationFrame(() => xtermRef.current?.focus());
       }}
-      onMouseLeave={() => setHoveredLink(null)}
+      onMouseDownCapture={(event) => {
+        if (event.button === 2) {
+          menuLinkSnapshotRef.current = hoveredLinkRef.current?.uri ?? null;
+        }
+      }}
+      onContextMenu={handleTerminalContextMenu}
+      onMouseLeave={() => {
+        hoveredLinkRef.current = null;
+        setHoveredLink(null);
+      }}
     >
       <Box
         position="absolute"
@@ -1580,6 +1681,22 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
             </IconButton>
           </HStack>
         </Box>
+      )}
+      {terminalMenu && (
+        <TerminalContextMenu
+          x={terminalMenu.x}
+          y={terminalMenu.y}
+          linkUri={terminalMenu.linkUri}
+          hasSelection={terminalMenu.selection.length > 0}
+          onClose={() => setTerminalMenu(null)}
+          onOpenLink={openExternalLink}
+          onCopyLink={(uri) => void copyTerminalText(uri, t('terminal.linkCopied'))}
+          onCopySelection={() =>
+            void copyTerminalText(terminalMenu.selection, t('terminal.selectionCopied'))
+          }
+          onPaste={() => void pasteIntoTerminal()}
+          onSelectAll={() => xtermRef.current?.selectAll()}
+        />
       )}
       <SshAuthPromptModal
         prompt={authPrompt}
