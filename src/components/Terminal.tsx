@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
+import { WebLinksAddon } from '@xterm/addon-web-links';
 import { invoke } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { canConnectDirectly } from '../utils/connectEligibility';
@@ -55,6 +56,7 @@ import {
 import { parseOsc7, parseShellMarker, TerminalCommandCapture } from '../utils/commandCapture';
 import { useCommandHistoryStore } from '../store/useCommandHistoryStore';
 import { registerTerminalInsert } from '../utils/terminalInsert';
+import { httpTerminalLinkTarget, isTerminalLinkModifierClick } from '../utils/terminalLinks';
 
 // ── XTerm colour themes ────────────────────────────────────────
 const XTERM_THEME_LIGHT: XTerm['options']['theme'] = {
@@ -160,6 +162,9 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
 
   const [showSearch, setShowSearch] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const [hoveredLink, setHoveredLink] = useState<{ uri: string; x: number; y: number } | null>(
+    null,
+  );
   const [hostKeyPrompt, setHostKeyPrompt] = useState<SshHostKeyEvent | null>(null);
   const [authPrompt, setAuthPrompt] = useState<SshAuthPromptEvent | null>(null);
   const [showBellFlash, setShowBellFlash] = useState(false);
@@ -590,6 +595,32 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       Math.max(parseInt(localStorage.getItem('terminal-scrollback') || '10000', 10), 1000),
       200000,
     );
+    const positionLinkTooltip = (event: MouseEvent) => ({
+      x: Math.min(Math.max(event.clientX + 12, 8), Math.max(window.innerWidth - 440, 8)),
+      y: Math.max(event.clientY - 52, 8),
+    });
+    const showTerminalLink = (event: MouseEvent, rawUri: string) => {
+      const target = httpTerminalLinkTarget(rawUri);
+      if (!target) return;
+      setHoveredLink({ uri: target, ...positionLinkTooltip(event) });
+    };
+    const leaveTerminalLink = () => setHoveredLink(null);
+    const activateTerminalLink = (event: MouseEvent, rawUri: string) => {
+      if (!isTerminalLinkModifierClick(event)) return;
+      const target = httpTerminalLinkTarget(rawUri);
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setHoveredLink(null);
+      void invoke('terminal_open_http_url', { url: target }).catch((error: unknown) => {
+        toaster.create({
+          title: t('terminal.linkOpenFailed'),
+          description: String(error),
+          type: 'error',
+        });
+      });
+    };
+
     const term = new XTerm({
       cursorBlink: true,
       fontSize: fontPreferences.size,
@@ -601,6 +632,12 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         : (syncedTheme ?? (isLight ? XTERM_THEME_LIGHT : XTERM_THEME_DARK)),
       allowProposedApi: true,
       scrollback: savedScrollback,
+      linkHandler: {
+        activate: activateTerminalLink,
+        hover: showTerminalLink,
+        leave: leaveTerminalLink,
+        allowNonHttpProtocols: false,
+      },
     });
 
     const fitAddon = new FitAddon();
@@ -611,6 +648,13 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     searchAddonRef.current = searchAddon;
 
     term.open(terminalRef.current);
+    // Built-in OSC 8 links and printed HTTP(S) URLs share one guarded handler.
+    term.loadAddon(
+      new WebLinksAddon(activateTerminalLink, {
+        hover: showTerminalLink,
+        leave: leaveTerminalLink,
+      }),
+    );
 
     const captureTarget = () => {
       const current = getSession();
@@ -1327,6 +1371,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         if (!isFocused) onActivate();
         requestAnimationFrame(() => xtermRef.current?.focus());
       }}
+      onMouseLeave={() => setHoveredLink(null)}
     >
       <Box
         position="absolute"
@@ -1385,6 +1430,32 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
           )}
         </HStack>
       </Box>
+      {hoveredLink && (
+        <Box
+          className="xterm-hover"
+          role="tooltip"
+          position="fixed"
+          top={`${hoveredLink.y}px`}
+          left={`${hoveredLink.x}px`}
+          zIndex={40}
+          pointerEvents="none"
+          bg="bg.panel"
+          border="1px solid"
+          borderColor="border.subtle"
+          borderRadius="md"
+          boxShadow="lg"
+          px={2}
+          py={1.5}
+          maxW="420px"
+        >
+          <Text fontSize="11px" color="fg.default" fontFamily="monospace" wordBreak="break-all">
+            {hoveredLink.uri}
+          </Text>
+          <Text fontSize="10px" color="fg.subtle" mt={1}>
+            {t('terminal.linkOpenHint')}
+          </Text>
+        </Box>
+      )}
       {showSearch && (
         <Box
           position="absolute"

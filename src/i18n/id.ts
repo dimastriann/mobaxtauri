@@ -221,6 +221,8 @@ export const id: Record<TranslationKey, string> = {
   'terminal.previous': 'Sebelumnya',
   'terminal.next': 'Berikutnya',
   'terminal.closeSearch': 'Tutup',
+  'terminal.linkOpenHint': 'Ctrl/Cmd+klik untuk membuka',
+  'terminal.linkOpenFailed': 'Tidak dapat membuka tautan',
   'terminal.noOpenSessions': 'Tidak ada sesi terbuka',
   'terminal.noOpenHint': 'Klik + atau klik dua kali bilah tab untuk membuat sesi baru',
   'settings.snippets.heading': 'Preset Perintah Cepat',

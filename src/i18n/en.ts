@@ -223,6 +223,8 @@ export const en = {
   'terminal.previous': 'Previous',
   'terminal.next': 'Next',
   'terminal.closeSearch': 'Close',
+  'terminal.linkOpenHint': 'Ctrl/Cmd+click to open',
+  'terminal.linkOpenFailed': 'Could not open link',
   'terminal.noOpenSessions': 'No open sessions',
   'terminal.noOpenHint': 'Click + or double-click the tab bar to create a new session',
   'settings.snippets.heading': 'Quick Command Presets',
