@@ -57,6 +57,11 @@ import { parseOsc7, parseShellMarker, TerminalCommandCapture } from '../utils/co
 import { useCommandHistoryStore } from '../store/useCommandHistoryStore';
 import { registerTerminalInsert } from '../utils/terminalInsert';
 import { httpTerminalLinkTarget, isTerminalLinkModifierClick } from '../utils/terminalLinks';
+import {
+  describeTerminalSearch,
+  TERMINAL_SEARCH_OPTIONS,
+  type TerminalSearchResult,
+} from '../utils/terminalSearch';
 
 // ── XTerm colour themes ────────────────────────────────────────
 const XTERM_THEME_LIGHT: XTerm['options']['theme'] = {
@@ -130,6 +135,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   const xtermRef = useRef<XTerm | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const searchAddonRef = useRef<SearchAddon | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const unlistenDataRef = useRef<UnlistenFn | null>(null);
   const isDisconnectedRef = useRef(false);
   const lastActivityUpdateRef = useRef(0);
@@ -162,8 +168,33 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
 
   const [showSearch, setShowSearch] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const [searchResult, setSearchResult] = useState<TerminalSearchResult | null>(null);
   const [hoveredLink, setHoveredLink] = useState<{ uri: string; x: number; y: number } | null>(
     null,
+  );
+  const searchFeedback = describeTerminalSearch(searchText, searchResult);
+
+  const closeTerminalSearch = useCallback(() => {
+    setShowSearch(false);
+    setSearchText('');
+    setSearchResult(null);
+    searchAddonRef.current?.clearDecorations();
+  }, []);
+
+  const findInTerminal = useCallback(
+    (text: string, direction: 'next' | 'previous', incremental = false) => {
+      const addon = searchAddonRef.current;
+      if (!addon) return;
+      if (!text) {
+        addon.clearDecorations();
+        setSearchResult(null);
+        return;
+      }
+      const options = { ...TERMINAL_SEARCH_OPTIONS, incremental };
+      if (direction === 'next') addon.findNext(text, options);
+      else addon.findPrevious(text, options);
+    },
+    [],
   );
   const [hostKeyPrompt, setHostKeyPrompt] = useState<SshHostKeyEvent | null>(null);
   const [authPrompt, setAuthPrompt] = useState<SshAuthPromptEvent | null>(null);
@@ -535,7 +566,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         console.error('Failed to store host key:', err);
       }
     },
-    [doConnect],
+    [doConnect, setHostKeyPrompt],
   );
 
   // Reconnect open SSH terminals when the operating system reports that the
@@ -646,6 +677,9 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     const searchAddon = new SearchAddon();
     term.loadAddon(searchAddon);
     searchAddonRef.current = searchAddon;
+    const searchResultsDisposable = searchAddon.onDidChangeResults(({ resultIndex, resultCount }) =>
+      setSearchResult({ resultIndex, resultCount }),
+    );
 
     term.open(terminalRef.current);
     // Built-in OSC 8 links and printed HTTP(S) URLs share one guarded handler.
@@ -748,17 +782,21 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       }
     });
 
-    // Ctrl+F handler
+    // Ctrl/Cmd+F opens search; Ctrl+Shift+F stays the session-search shortcut.
     term.attachCustomKeyEventHandler((e) => {
-      if (e.ctrlKey && e.key === 'f') {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
         if (e.type === 'keydown') {
+          e.preventDefault();
           setShowSearch(true);
+          requestAnimationFrame(() => {
+            searchInputRef.current?.focus();
+            searchInputRef.current?.select();
+          });
         }
         return false;
       }
       if (e.key === 'Escape' && e.type === 'keydown') {
-        setShowSearch(false);
-        searchAddon.clearDecorations();
+        closeTerminalSearch();
         return true;
       }
       return true;
@@ -1244,6 +1282,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
         sessionId
       ];
       unregisterInsert();
+      searchResultsDisposable.dispose();
       oscDisposables.forEach((disposable) => disposable.dispose());
       commandCapture.reset();
       window.removeEventListener('resize', handleResize);
@@ -1472,34 +1511,51 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
           <HStack gap={2}>
             <Icon as={LuSearch} color="fg.subtle" boxSize="14px" />
             <Input
+              ref={searchInputRef}
               autoFocus
               size="xs"
               w="150px"
-              placeholder="Find..."
+              placeholder={t('terminal.searchPlaceholder')}
               value={searchText}
               onChange={(e) => {
                 const text = e.target.value;
                 setSearchText(text);
-                if (searchAddonRef.current && text) {
-                  searchAddonRef.current.findNext(text, { incremental: true });
-                } else if (!text && searchAddonRef.current) {
-                  searchAddonRef.current.clearDecorations();
-                }
+                findInTerminal(text, 'next', true);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
-                  searchAddonRef.current?.findNext(searchText);
+                  e.preventDefault();
+                  findInTerminal(searchText, e.shiftKey ? 'previous' : 'next');
                 } else if (e.key === 'Escape') {
-                  setShowSearch(false);
-                  searchAddonRef.current?.clearDecorations();
+                  e.preventDefault();
+                  closeTerminalSearch();
+                  xtermRef.current?.focus();
                 }
               }}
             />
+            {searchFeedback && (
+              <Text
+                role="status"
+                aria-live="polite"
+                fontSize="10px"
+                fontWeight={searchFeedback.kind === 'none' ? '600' : '400'}
+                color={searchFeedback.kind === 'none' ? 'red.fg' : 'fg.subtle'}
+                whiteSpace="nowrap"
+                minW="52px"
+              >
+                {searchFeedback.kind === 'none'
+                  ? t('terminal.searchNoResults')
+                  : t('terminal.searchResults', {
+                      current: searchFeedback.current,
+                      total: searchFeedback.total,
+                    })}
+              </Text>
+            )}
             <IconButton
               aria-label={t('terminal.previous')}
               size="xs"
               variant="ghost"
-              onClick={() => searchAddonRef.current?.findPrevious(searchText)}
+              onClick={() => findInTerminal(searchText, 'previous')}
             >
               <LuChevronUp />
             </IconButton>
@@ -1507,7 +1563,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
               aria-label={t('terminal.next')}
               size="xs"
               variant="ghost"
-              onClick={() => searchAddonRef.current?.findNext(searchText)}
+              onClick={() => findInTerminal(searchText, 'next')}
             >
               <LuChevronDown />
             </IconButton>
@@ -1516,8 +1572,8 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
               size="xs"
               variant="ghost"
               onClick={() => {
-                setShowSearch(false);
-                searchAddonRef.current?.clearDecorations();
+                closeTerminalSearch();
+                xtermRef.current?.focus();
               }}
             >
               <LuX />
