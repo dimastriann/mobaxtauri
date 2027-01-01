@@ -23,6 +23,7 @@ pub mod sftp_resume;
 pub mod sftp_sync;
 pub mod sftp_transfer;
 pub mod sftp_utils;
+mod snippet_template;
 pub mod ssh;
 pub mod ssh_keys;
 pub mod startup;
@@ -2023,6 +2024,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             ssh_connect,
             terminal_themes,
+            snippet_template::snippet_parameters,
+            snippet_template::snippet_preview,
             ssh_agent_list_keys,
             ssh_forward_add_local,
             ssh_forward_add_dynamic,
