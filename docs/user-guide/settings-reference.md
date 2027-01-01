@@ -89,7 +89,7 @@ See [Command palette and shortcuts](palette-and-shortcuts.md) for the default ta
 
 ## Commands
 
-Manage **Quick Command Presets** (snippets): list existing presets, add a preset with **Preset name** and **Command** (both required), and delete presets. The same list appears in the sidebar **Snippets** panel.
+Manage **Quick Command Presets** (snippets): list existing presets, add a preset with **Preset name** and **Command** (both required), and delete presets. Enable **Use parameters** to prompt for values before running a command. Edit a preset from the sidebar **Snippets** context menu.
 
 ## History
 

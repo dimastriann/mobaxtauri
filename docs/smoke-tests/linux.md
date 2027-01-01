@@ -26,6 +26,8 @@ Version: ______ Distro: ______ Desktop: ______ Tester: ______ Date: ______
 - [ ] Split view, tab reorder, bulk close.
 - [ ] Resize and full-screen TUIs, UTF-8/CJK output, search.
 - [ ] Recording export, snippets, command palette.
+- [ ] Run a plain snippet and a template with a repeated parameter in SSH and local terminals. Check the preview, target and single execution with history enabled and disabled.
+- [ ] Cancel a template and switch sessions while previewing. Confirm no command is sent and the old preview cannot run.
 - [ ] Close confirmation with live sessions.
 - [ ] Terminal link hover/open, search counts, and right-click selection actions work.
 

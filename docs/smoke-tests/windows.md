@@ -30,6 +30,8 @@ Version: ______ OS: ______ Tester: ______ Date: ______
 - [ ] Resize the window and a full-screen TUI; no wrapping corruption.
 - [ ] `vim` with UTF-8/CJK text and `htop` render correctly.
 - [ ] Search, recording export, snippets, and command palette work.
+- [ ] Run a plain snippet and a template with a repeated parameter in SSH and local terminals. Check the preview, target and single execution with history enabled and disabled.
+- [ ] Cancel a template and switch sessions while previewing. Confirm no command is sent and the old preview cannot run.
 - [ ] Closing with live sessions asks for confirmation.
 - [ ] Terminal link hover/open, search counts, and right-click selection actions work.
 

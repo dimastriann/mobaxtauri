@@ -1,6 +1,6 @@
 # IPC reference
 
-All Tauri commands are implemented in `src-tauri/src/lib.rs` and registered in the `tauri::generate_handler!` list near the bottom of the file (102 commands at version 0.23.0). Payload fields use camelCase on the wire. Commands return `Result<T, String>` unless noted; error strings are user-presentation messages, and the frontend only branches on a few documented sentinels.
+Tauri commands are registered in the `tauri::generate_handler!` list in `src-tauri/src/lib.rs` (104 commands for v0.24.0). Payload fields use camelCase on the wire. Commands return `Result<T, String>` unless noted; error strings are user-presentation messages, and the frontend only branches on a few documented sentinels.
 
 ## SSH session
 
@@ -15,6 +15,15 @@ All Tauri commands are implemented in `src-tauri/src/lib.rs` and registered in t
 | `ssh_resize` | Send PTY window change (`cols`, `rows`) with a 3 s timeout |
 | `ssh_detect_os` | Probe remote `/etc/os-release` ID or `uname -s`; returns a lowercase OS hint or `unknown` |
 | `terminal_open_http_url` | Validate an absolute HTTP(S) URL with a host and no embedded credentials, then open it in the default browser without logging the raw URL |
+
+## Command snippets
+
+| Command | Payload and result |
+| --- | --- |
+| `snippet_parameters` | Accepts `template` and returns distinct placeholder names in first-use order. |
+| `snippet_preview` | Accepts `template` and a `values` object mapping names to strings. Returns the expanded command without sending it. |
+
+Both commands return `invalidTemplate` for malformed templates or templates without placeholders. Preview returns `invalidValue` for missing, blank or control-character values. The optional `parameterized` snippet field enables this workflow when true.
 
 ## Authentication, host keys, and credentials
 

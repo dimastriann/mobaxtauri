@@ -73,4 +73,14 @@ Snippets (also called **Quick Command Presets**) are reusable commands that run 
 - Select a snippet in the sidebar or palette to send its command to the active SSH or local terminal.
 - Delete snippets from the row's delete button in **Settings → Commands** or the sidebar context menu.
 
-Snippets are included in full application backups and exported OpenSSH/MobaXterm imports do not affect them.
+### Parameterized snippets
+
+Enable **Use parameters** when adding or editing a snippet. For example, save `printf '%s\n' "{{path}}" "{{path}}"` for a POSIX shell. Both occurrences use the same value.
+
+Names start with an ASCII letter or underscore and may also contain digits. Enter a nonblank value for each name. Values replace placeholders literally in one pass. Supply quoting appropriate to your shell and review the expanded command before running it.
+
+Select the snippet in the sidebar or palette. Check the session name, connection type and **Command preview**, then choose **Run**. If the target changes, closes or disconnects, reopen the snippet to select a new target. **Cancel** and Escape dismiss the dialog.
+
+The app clears parameter values when the dialog closes. Executed commands can appear in history and session logs. Avoid entering secrets.
+
+Full application backups include the template and its parameter setting. Older snippets run directly, even when their text contains double braces. OpenSSH and MobaXterm imports leave snippets unchanged.

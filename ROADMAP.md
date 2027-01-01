@@ -159,6 +159,11 @@ This roadmap communicates direction rather than fixed deadlines. Priorities may 
 - [x] Terminal search match decorations, current/total and no-results feedback, Enter/Shift+Enter navigation, and Ctrl/Cmd+F
 - [x] Detached-window clipboard read/write permissions for terminal selection actions
 
+## v0.24.0: parameterized command snippets
+
+- [x] Optional named parameters, Rust validation and command preview for saved snippets
+- [x] Explicit execution in the selected SSH or local terminal from the sidebar and command palette
+
 ## Later: broader workflows
 
 - [x] SSH agent support
