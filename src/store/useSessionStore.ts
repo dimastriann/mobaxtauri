@@ -111,6 +111,7 @@ export interface Folder {
 }
 
 export interface Snippet {
+  parameterized?: boolean;
   id: string;
   name: string;
   command: string;
@@ -205,7 +206,7 @@ interface SessionState {
 
   // Snippet Management
   snippets: Snippet[];
-  addSnippet: (name: string, command: string) => void;
+  addSnippet: (name: string, command: string, parameterized?: boolean) => void;
   updateSnippet: (id: string, updates: Partial<Snippet>) => void;
   deleteSnippet: (id: string) => void;
 
@@ -653,9 +654,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     // SFTP store resets automatically when activeSessionId changes in SftpSidebar
   },
 
-  addSnippet: (name, command) => {
+  addSnippet: (name, command, parameterized = false) => {
     const id = `snippet-${Date.now()}`;
-    set((state) => ({ snippets: [...state.snippets, { id, name, command }] }));
+    set((state) => ({ snippets: [...state.snippets, { id, name, command, parameterized }] }));
     get().scheduleSave();
   },
 

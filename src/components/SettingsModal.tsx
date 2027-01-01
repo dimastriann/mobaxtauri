@@ -1,3 +1,4 @@
+import { SnippetEditor } from './SnippetEditor';
 import React, { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
@@ -26,7 +27,6 @@ import {
   LuRotateCcw,
   LuCode,
   LuHistory,
-  LuPlus,
   LuTrash2,
   LuShieldCheck,
   LuKeyRound,
@@ -379,47 +379,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 const SnippetSettings: React.FC = () => {
   const { t } = useTranslation();
   const snippets = useSessionStore((state) => state.snippets);
-  const addSnippet = useSessionStore((state) => state.addSnippet);
   const deleteSnippet = useSessionStore((state) => state.deleteSnippet);
-  const [name, setName] = useState('');
-  const [command, setCommand] = useState('');
-
-  const handleAdd = () => {
-    if (!name.trim() || !command.trim()) return;
-    addSnippet(name.trim(), command);
-    setName('');
-    setCommand('');
-  };
-
   return (
     <Stack gap={3}>
       <Text fontSize="14px" fontWeight="bold" color="fg">
         {t('settings.snippets.heading')}
       </Text>
-      <Input
-        size="sm"
-        placeholder={t('settings.snippets.namePlaceholder')}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <HStack align="stretch">
-        <Input
-          size="sm"
-          fontFamily="monospace"
-          placeholder={t('settings.snippets.commandPlaceholder')}
-          value={command}
-          onChange={(e) => setCommand(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-        />
-        <Button
-          size="sm"
-          colorPalette="blue"
-          onClick={handleAdd}
-          disabled={!name.trim() || !command.trim()}
-        >
-          <LuPlus /> {t('settings.snippets.add')}
-        </Button>
-      </HStack>
+      <SnippetEditor />
       <VStack align="stretch" gap={1}>
         {snippets.map((snippet) => (
           <HStack key={snippet.id} p={2} borderRadius="md" bg="bg.muted">
