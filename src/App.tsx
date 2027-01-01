@@ -1,3 +1,6 @@
+import { sendSnippet } from './utils/sendSnippet';
+import { SnippetEditor, SnippetDialog } from './components/SnippetEditor';
+import { SnippetPreview } from './components/SnippetPreview';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Flex, Box, Text } from '@chakra-ui/react';
 import {
@@ -43,6 +46,7 @@ import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from './components
 import {
   findOpenInstanceId,
   Session,
+  Snippet,
   sessionConfigId,
   useSessionStore,
 } from './store/useSessionStore';
@@ -61,7 +65,7 @@ import { useTranslation } from './store/useLocaleStore';
 import { workspaceView } from './utils/workspaceLibrary';
 import { invoke } from '@tauri-apps/api/core';
 import { ask } from '@tauri-apps/plugin-dialog';
-import { emit, listen } from '@tauri-apps/api/event';
+import { listen } from '@tauri-apps/api/event';
 import { consumeDetached, markDetached, markPendingAttach } from './utils/detachedSessions';
 import { loadDetachedGeometry, saveDetachedGeometry } from './utils/detachedGeometry';
 import { setSafeMode } from './utils/runtimeMode';
@@ -112,8 +116,6 @@ function App() {
   const addFolder = useSessionStore((state) => state.addFolder);
   const renameFolder = useSessionStore((state) => state.renameFolder);
   const deleteFolder = useSessionStore((state) => state.deleteFolder);
-  const addSnippet = useSessionStore((state) => state.addSnippet);
-  const updateSnippet = useSessionStore((state) => state.updateSnippet);
   const deleteSnippet = useSessionStore((state) => state.deleteSnippet);
   const addWorkspace = useSessionStore((state) => state.addWorkspace);
   const restoreWorkspace = useSessionStore((state) => state.restoreWorkspace);
@@ -710,15 +712,17 @@ function App() {
       onConfirm: ({ name }) => addFolder(name),
     });
   };
-  const handleAddSnippet = () => {
-    setPromptConfig({
-      title: t('app.newSnippetTitle'),
-      fields: [
-        { key: 'name', label: t('app.snippetName'), placeholder: t('app.snippetPlaceholder') },
-        { key: 'command', label: 'Command', placeholder: 'e.g. df -h' },
-      ],
-      onConfirm: ({ name, command }) => addSnippet(name, command),
-    });
+  const [editingSnippet, setEditingSnippet] = useState<Snippet | null>(null);
+  const [launch, setLaunch] = useState<{ snippet: Snippet; target: Session } | null>(null);
+  const handleAddSnippet = () => setEditingSnippet({ id: '', name: '', command: '' });
+  const executeSnippet = (snippet: Snippet) => {
+    if (!activeSessionId) return;
+    if (snippet.parameterized === true) {
+      const target = sessions.find((session) => session.id === activeSessionId);
+      if (target) setLaunch({ snippet, target });
+      return;
+    }
+    sendSnippet(activeSessionId, snippet.command);
   };
   const setPaneLayoutChoice = useCallback((layout: WorkspacePaneLayout | 'single') => {
     const current = useSessionStore.getState();
@@ -1001,10 +1005,7 @@ function App() {
             onOpenWorkspaces={() => setWorkspacesOpen(true)}
             onDeleteSessions={handleDeleteSessions}
             onAddSnippet={handleAddSnippet}
-            onExecuteSnippet={(c) => {
-              if (activeSessionId)
-                emit(`snippet-execute-${activeSessionId}`, c.endsWith('\n') ? c : c + '\n');
-            }}
+            onExecuteSnippet={executeSnippet}
             onContextMenu={onSidebarContextMenu}
           />
 
@@ -1082,13 +1083,7 @@ function App() {
           setMainView('terminals');
           activateTerminalSession(sessionId);
         }}
-        onExecuteSnippet={(command) => {
-          if (activeSessionId)
-            emit(
-              `snippet-execute-${activeSessionId}`,
-              command.endsWith('\n') ? command : `${command}\n`,
-            );
-        }}
+        onExecuteSnippet={executeSnippet}
         onRestoreWorkspace={(workspaceId) => {
           void handleRestoreWorkspace(workspaceId);
         }}
@@ -1119,6 +1114,15 @@ function App() {
         }
       />
 
+      {editingSnippet && (
+        <SnippetDialog
+          title={t(editingSnippet.id ? 'app.editSnippet' : 'app.newSnippetTitle')}
+          onClose={() => setEditingSnippet(null)}
+        >
+          <SnippetEditor initial={editingSnippet} onSaved={() => setEditingSnippet(null)} />
+        </SnippetDialog>
+      )}
+      {launch && <SnippetPreview send={sendSnippet} {...launch} onClose={() => setLaunch(null)} />}
       <PromptModal
         isOpen={!!promptConfig}
         title={promptConfig?.title ?? ''}
@@ -1313,17 +1317,9 @@ function App() {
                 label={t('app.editSnippet')}
                 onClick={() => {
                   const id = sidebarMenu.id!;
-                  const oldN = sidebarMenu.name;
-                  const oldC = sidebarMenu.command;
+                  const snippet = snippets.find((item) => item.id === id);
                   setSidebarMenu(null);
-                  setPromptConfig({
-                    title: t('app.editSnippet'),
-                    fields: [
-                      { key: 'name', label: t('app.snippetName'), placeholder: oldN },
-                      { key: 'command', label: 'Command', placeholder: oldC },
-                    ],
-                    onConfirm: ({ name, command }) => updateSnippet(id, { name, command }),
-                  });
+                  if (snippet) setEditingSnippet(snippet);
                 }}
               />
               <ContextMenuItem

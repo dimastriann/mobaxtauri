@@ -664,7 +664,7 @@ const SessionsTab: React.FC<SessionsTabProps> = ({
 interface SnippetsTabProps {
   snippets: Snippet[];
   onAddSnippet: () => void;
-  onExecuteSnippet: (command: string) => void;
+  onExecuteSnippet: (snippet: Snippet) => void;
   onContextMenu: (
     e: React.MouseEvent,
     type: SidebarMenuType,
@@ -731,7 +731,7 @@ const SnippetsTab: React.FC<SnippetsTabProps> = ({
               borderRadius="8px"
               cursor="pointer"
               _hover={{ bg: 'bg.emphasized' }}
-              onClick={() => onExecuteSnippet(snippet.command)}
+              onClick={() => onExecuteSnippet(snippet)}
               onContextMenu={(e) =>
                 onContextMenu(e, 'snippet', snippet.id, snippet.name, snippet.command)
               }
@@ -765,7 +765,7 @@ interface SidebarProps {
   onOpenWorkspaces: () => void;
   onDeleteSessions: (ids: string[]) => Promise<boolean>;
   onAddSnippet: () => void;
-  onExecuteSnippet: (command: string) => void;
+  onExecuteSnippet: (snippet: Snippet) => void;
   onContextMenu: (
     e: React.MouseEvent,
     type: SidebarMenuType,

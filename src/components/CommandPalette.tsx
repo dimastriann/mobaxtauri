@@ -26,7 +26,7 @@ interface CommandPaletteProps {
   canExecuteSnippet: boolean;
   onClose: () => void;
   onOpenSession: (sessionId: string) => void;
-  onExecuteSnippet: (command: string) => void;
+  onExecuteSnippet: (snippet: Snippet) => void;
   onRestoreWorkspace: (workspaceId: string) => void;
   onOpenWorkspaces: () => void;
   onSaveWorkspace: () => void;
@@ -111,7 +111,7 @@ const CommandPalette = ({
             category: t('palette.category.snippets'),
             icon: LuCode,
             keywords: `${snippet.name} ${snippet.command}`,
-            run: () => onExecuteSnippet(snippet.command),
+            run: () => onExecuteSnippet(snippet),
           }))
         : []),
       {
